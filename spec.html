@@ -1,0 +1,2112 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Mini Finance Tracker — Android (Offline-First) Specification">
+<title>Mini Finance Tracker — Android (Offline-First) Specification</title>
+<style>
+/* ==========================================================================
+   Mini Finance Tracker — specification reader
+   Design goals: quiet chrome, one comfortable reading column, fast navigation.
+   ========================================================================== */
+
+:root {
+  --font-sans: ui-sans-serif, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", "JetBrains Mono", "SF Mono", Consolas, "Liberation Mono", monospace;
+
+  --sidebar-w: 300px;
+  --topbar-h: 56px;
+  --measure: 860px;
+  --radius: 10px;
+  --radius-sm: 6px;
+
+  --step--1: 0.86rem;
+  --step-0: 1rem;
+  --step-1: 1.14rem;
+  --step-2: 1.42rem;
+  --step-3: 1.75rem;
+  --step-4: 2.15rem;
+}
+
+html[data-theme="light"] {
+  --bg: #fdfdfc;
+  --bg-elev: #ffffff;
+  --bg-sunken: #f3f5f4;
+  --text: #17211d;
+  --text-muted: #566a62;
+  --text-faint: #85938d;
+  --border: #e2e7e4;
+  --border-strong: #cdd6d1;
+  --accent: #0d7a63;
+  --accent-hover: #0a6151;
+  --accent-soft: #e7f4f0;
+  --danger: #b42318;
+  --danger-soft: #fdecea;
+  --warn: #92610a;
+  --warn-soft: #fdf3e2;
+  --code-bg: #f4f6f5;
+  --shadow: 0 1px 2px rgba(16, 32, 26, 0.05), 0 8px 24px rgba(16, 32, 26, 0.05);
+  --shadow-sm: 0 1px 2px rgba(16, 32, 26, 0.06);
+  color-scheme: light;
+}
+
+html[data-theme="dark"] {
+  --bg: #0e1311;
+  --bg-elev: #141b18;
+  --bg-sunken: #1a2320;
+  --text: #e4ebe7;
+  --text-muted: #9baba4;
+  --text-faint: #6f7e77;
+  --border: #25312c;
+  --border-strong: #33423c;
+  --accent: #35d6ab;
+  --accent-hover: #5ee3bf;
+  --accent-soft: #132a23;
+  --danger: #ff8a7a;
+  --danger-soft: #2a1613;
+  --warn: #e8b765;
+  --warn-soft: #2a2013;
+  --code-bg: #161e1b;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.3);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition: none !important; animation: none !important; }
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 17px;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Scroll offset so anchored headings clear the sticky top bar. */
+[id] { scroll-margin-top: calc(var(--topbar-h) + 18px); }
+
+a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+a:hover { color: var(--accent-hover); }
+
+/* ============================ top bar ==================================== */
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  height: var(--topbar-h);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: saturate(140%) blur(10px);
+  border-bottom: 1px solid var(--border);
+}
+
+.progress {
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  height: 2px;
+  width: 0;
+  background: var(--accent);
+  transition: width 90ms linear;
+}
+
+.topbar__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.topbar__brand .mark {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border-radius: 7px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.topbar__title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--step-0);
+}
+
+.topbar__spacer { flex: 1 1 auto; }
+
+.iconbtn {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elev);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: background 120ms, color 120ms, border-color 120ms;
+}
+.iconbtn:hover { color: var(--text); border-color: var(--border-strong); }
+.iconbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.iconbtn svg { width: 17px; height: 17px; }
+
+#menuBtn { display: none; }
+
+/* ============================ layout ===================================== */
+
+.layout {
+  display: grid;
+  grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+  align-items: start;
+}
+
+/* ============================ sidebar ==================================== */
+
+.sidebar {
+  position: sticky;
+  top: var(--topbar-h);
+  height: calc(100vh - var(--topbar-h));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 18px 10px 40px 16px;
+  border-right: 1px solid var(--border);
+  scrollbar-width: thin;
+}
+
+.sidebar__search {
+  position: relative;
+  margin-bottom: 14px;
+}
+
+.sidebar__search input {
+  width: 100%;
+  padding: 8px 10px 8px 32px;
+  font: inherit;
+  font-size: var(--step--1);
+  color: var(--text);
+  background: var(--bg-sunken);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.sidebar__search input::placeholder { color: var(--text-faint); }
+.sidebar__search input:focus {
+  outline: none;
+  border-color: var(--accent);
+  background: var(--bg-elev);
+}
+.sidebar__search svg {
+  position: absolute;
+  left: 9px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 15px;
+  height: 15px;
+  color: var(--text-faint);
+  pointer-events: none;
+}
+
+.toc, .toc ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.toc a {
+  display: block;
+  padding: 5px 10px;
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  font-size: var(--step--1);
+  line-height: 1.45;
+  text-decoration: none;
+  transition: background 100ms, color 100ms;
+}
+.toc a:hover { background: var(--bg-sunken); color: var(--text); }
+
+.toc__group > a { font-weight: 600; color: var(--text); }
+
+.toc__sub { display: none; margin: 2px 0 8px; padding-left: 10px; border-left: 1px solid var(--border); }
+.toc__group.is-open > .toc__sub { display: block; }
+
+.toc a.is-active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.toc li.is-filtered-out { display: none; }
+.toc.is-filtering .toc__sub { display: block; }
+
+.sidebar__empty {
+  display: none;
+  padding: 10px;
+  color: var(--text-faint);
+  font-size: var(--step--1);
+}
+.toc.is-empty + .sidebar__empty { display: block; }
+
+/* ============================ main ======================================= */
+
+.main { min-width: 0; }
+
+.doc {
+  max-width: var(--measure);
+  margin: 0 auto;
+  padding: 40px 28px 120px;
+}
+
+/* -------- document facts strip -------- */
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 0 0 34px;
+  padding: 14px 16px;
+  background: var(--bg-sunken);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: var(--step--1);
+  color: var(--text-muted);
+}
+.facts b { color: var(--text); font-weight: 600; }
+
+/* ============================ prose ====================================== */
+
+.prose > :first-child { margin-top: 0; }
+
+.prose h1 {
+  margin: 0 0 8px;
+  font-size: var(--step-4);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.022em;
+}
+
+.prose h2 {
+  margin: 3em 0 0.7em;
+  padding-top: 1.1em;
+  border-top: 1px solid var(--border);
+  font-size: var(--step-2);
+  font-weight: 680;
+  line-height: 1.28;
+  letter-spacing: -0.015em;
+}
+.prose h1 + h2 { border-top: 0; padding-top: 0; margin-top: 2em; }
+
+.prose h3 {
+  margin: 2.1em 0 0.6em;
+  font-size: var(--step-1);
+  font-weight: 650;
+  line-height: 1.35;
+  letter-spacing: -0.008em;
+}
+
+.prose h4 {
+  margin: 1.8em 0 0.5em;
+  font-size: var(--step-0);
+  font-weight: 650;
+  color: var(--text);
+}
+
+.prose h2 .anchor,
+.prose h3 .anchor,
+.prose h4 .anchor {
+  margin-left: 8px;
+  color: var(--text-faint);
+  font-weight: 400;
+  text-decoration: none;
+  opacity: 0;
+  transition: opacity 120ms;
+}
+.prose h2:hover .anchor,
+.prose h3:hover .anchor,
+.prose h4:hover .anchor,
+.anchor:focus-visible { opacity: 1; }
+
+.prose p { margin: 0 0 1.15em; }
+.prose ul, .prose ol { margin: 0 0 1.15em; padding-left: 1.45em; }
+.prose li { margin-bottom: 0.45em; }
+.prose li > ul, .prose li > ol { margin: 0.45em 0 0; }
+.prose li::marker { color: var(--text-faint); }
+
+.prose strong { font-weight: 650; }
+
+.prose hr {
+  height: 1px;
+  margin: 2.6em 0;
+  border: 0;
+  background: var(--border);
+}
+
+/* -------- inline chips -------- */
+
+.req-id {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 5px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 0.82em;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.task-title { font-weight: 650; }
+
+.badge-parity {
+  display: inline-block;
+  padding: 0 7px;
+  border: 1px solid color-mix(in srgb, var(--warn) 35%, transparent);
+  border-radius: 999px;
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-size: 0.76em;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  vertical-align: 1px;
+  white-space: nowrap;
+}
+
+/* -------- code -------- */
+
+.prose :not(pre) > code {
+  padding: 0.14em 0.38em;
+  border-radius: 5px;
+  background: var(--code-bg);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.87em;
+  word-break: break-word;
+}
+
+.codeblock {
+  position: relative;
+  margin: 0 0 1.5em;
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.codeblock__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 8px 5px 14px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.codeblock pre {
+  margin: 0;
+  padding: 14px;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 0.845rem;
+  line-height: 1.62;
+  tab-size: 2;
+}
+.codeblock pre code { font: inherit; background: none; padding: 0; }
+
+.copybtn {
+  padding: 3px 9px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-faint);
+  font: inherit;
+  font-size: 0.72rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.copybtn:hover { color: var(--text); background: var(--bg-elev); border-color: var(--border); }
+.copybtn.is-done { color: var(--accent); }
+
+/* -------- tables -------- */
+
+.table-scroll {
+  margin: 0 0 1.6em;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-elev);
+}
+
+.prose table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--step--1);
+  line-height: 1.55;
+}
+
+.prose thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 10px 14px;
+  background: var(--bg-sunken);
+  border-bottom: 1px solid var(--border-strong);
+  color: var(--text);
+  font-weight: 650;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.prose tbody td {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+.prose tbody tr:last-child td { border-bottom: 0; }
+.prose tbody tr:nth-child(even) { background: color-mix(in srgb, var(--bg-sunken) 45%, transparent); }
+
+/* -------- blockquote / callout -------- */
+
+.prose blockquote {
+  margin: 0 0 1.5em;
+  padding: 14px 18px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  color: var(--text);
+}
+.prose blockquote > :last-child { margin-bottom: 0; }
+
+/* -------- mermaid -------- */
+
+.diagram {
+  margin: 0 0 1.7em;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-elev);
+  box-shadow: var(--shadow-sm);
+}
+
+.diagram__canvas {
+  display: flex;
+  justify-content: center;
+  overflow-x: auto;
+}
+.diagram__canvas svg { max-width: 100%; height: auto; }
+
+.diagram__pending {
+  color: var(--text-faint);
+  font-size: var(--step--1);
+  text-align: center;
+  padding: 20px 0;
+}
+
+.diagram__note {
+  display: none;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-size: var(--step--1);
+}
+.diagram.is-offline .diagram__note { display: block; }
+.diagram.is-offline .diagram__pending { display: none; }
+
+.diagram__source { margin-top: 12px; }
+.diagram__source summary {
+  color: var(--text-faint);
+  cursor: pointer;
+  font-size: var(--step--1);
+  user-select: none;
+}
+.diagram__source summary:hover { color: var(--text); }
+.diagram__source .codeblock { margin: 10px 0 0; }
+
+/* ============================ back to top =============================== */
+
+.totop {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 30;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--bg-elev);
+  color: var(--text-muted);
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(8px);
+  pointer-events: none;
+  transition: opacity 160ms, transform 160ms;
+}
+.totop.is-visible { opacity: 1; transform: none; pointer-events: auto; }
+.totop:hover { color: var(--text); }
+
+/* ============================ responsive ================================= */
+
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  background: rgba(8, 14, 12, 0.45);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms;
+}
+
+@media (max-width: 1000px) {
+  :root { --sidebar-w: 0px; }
+
+  #menuBtn { display: grid; }
+
+  .layout { grid-template-columns: minmax(0, 1fr); }
+
+  .sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 50;
+    width: 310px;
+    height: 100vh;
+    padding-top: 16px;
+    background: var(--bg-elev);
+    box-shadow: var(--shadow);
+    transform: translateX(-100%);
+    transition: transform 200ms ease;
+  }
+
+  body.nav-open .sidebar { transform: none; }
+  body.nav-open .scrim { opacity: 1; pointer-events: auto; }
+
+  .doc { padding: 28px 20px 100px; }
+}
+
+@media (max-width: 620px) {
+  body { font-size: 16px; }
+  :root { --step-4: 1.75rem; --step-2: 1.28rem; }
+  .doc { padding: 22px 16px 90px; }
+  .facts { gap: 6px 14px; }
+}
+
+/* ============================ print ===================================== */
+
+@media print {
+  :root { --topbar-h: 0px; }
+  .topbar, .sidebar, .totop, .scrim, .copybtn, .anchor { display: none !important; }
+  body { font-size: 10.5pt; line-height: 1.5; background: #fff; color: #000; }
+  .layout { display: block; }
+  .doc { max-width: none; padding: 0; }
+  .prose h2 { break-after: avoid; page-break-after: avoid; }
+  .prose h3, .prose h4 { break-after: avoid; page-break-after: avoid; }
+  .codeblock, .table-scroll, .diagram, blockquote { break-inside: avoid; page-break-inside: avoid; }
+  .table-scroll { overflow: visible; }
+  .prose thead th { position: static; }
+  .diagram__source { display: none; }
+  a { color: #000; text-decoration: none; }
+}
+
+.field-label { font-weight: 650; color: var(--text-muted); }
+</style>
+<script>
+/* Resolve the theme before first paint to avoid a flash of the wrong colours. */
+(function () {
+  try {
+    var stored = localStorage.getItem("spec-theme");
+    var dark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    document.documentElement.setAttribute("data-theme", stored || (dark ? "dark" : "light"));
+  } catch (e) {}
+})();
+</script>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="progress" id="progress"></div>
+  <button class="iconbtn" id="menuBtn" type="button" aria-label="Toggle contents"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <div class="topbar__brand">
+    <span class="mark" aria-hidden="true">FT</span>
+    <span class="topbar__title">Mini Finance Tracker — Android (Offline-First) Specification</span>
+  </div>
+  <div class="topbar__spacer"></div>
+  <button class="iconbtn" id="printBtn" type="button" aria-label="Print or save as PDF"
+          onclick="window.print()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 9V4h10v5"/><rect x="4" y="9" width="16" height="7" rx="1.5"/><path d="M7 16h10v4H7z"/></svg></button>
+  <button class="iconbtn" id="themeBtn" type="button" aria-label="Toggle theme"><svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/></svg><svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/></svg></button>
+</header>
+
+<div class="layout">
+  <nav class="sidebar" id="sidebar" aria-label="Table of contents">
+    <div class="sidebar__search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+      <input id="tocFilter" type="search" placeholder="Filter sections  ( / )" aria-label="Filter sections"
+             autocomplete="off" spellcheck="false">
+    </div>
+    <ul class="toc" id="toc"><li class="toc__group"><a href="#1-overview">1. Overview</a><ul class="toc__sub"><li><a href="#11-what-changes-from-the-reference-app">1.1 What changes from the reference app</a></li><li><a href="#12-why-these-choices">1.2 Why these choices</a></li></ul></li><li class="toc__group"><a href="#2-goals">2. Goals</a></li><li class="toc__group"><a href="#3-non-goals">3. Non-goals</a></li><li class="toc__group"><a href="#4-user-stories">4. User stories</a><ul class="toc__sub"><li><a href="#41-onboarding-and-access">4.1 Onboarding and access</a></li><li><a href="#42-transactions">4.2 Transactions</a></li><li><a href="#43-categories">4.3 Categories</a></li><li><a href="#44-budgets-and-carryover">4.4 Budgets and carryover</a></li><li><a href="#45-insight">4.5 Insight</a></li><li><a href="#46-data-ownership">4.6 Data ownership</a></li></ul></li><li class="toc__group"><a href="#5-functional-requirements">5. Functional requirements</a><ul class="toc__sub"><li><a href="#51-money-and-dates">5.1 Money and dates</a></li><li><a href="#52-app-lock">5.2 App lock</a></li><li><a href="#53-categories">5.3 Categories</a></li><li><a href="#54-transactions">5.4 Transactions</a></li><li><a href="#55-budget-months">5.5 Budget months</a></li><li><a href="#56-budget-arithmetic--the-core-of-the-product">5.6 Budget arithmetic — the core of the product</a></li><li><a href="#57-reports">5.7 Reports</a></li><li><a href="#58-dashboard">5.8 Dashboard</a></li><li><a href="#59-backup-and-restore">5.9 Backup and restore</a></li></ul></li><li class="toc__group"><a href="#6-non-functional-requirements">6. Non-functional requirements</a></li><li class="toc__group"><a href="#7-architecture">7. Architecture</a><ul class="toc__sub"><li><a href="#71-layers">7.1 Layers</a></li><li><a href="#72-technology-stack">7.2 Technology stack</a></li><li><a href="#73-module-structure">7.3 Module structure</a></li><li><a href="#74-architecture-decision-records">7.4 Architecture decision records</a></li></ul></li><li class="toc__group"><a href="#8-data-model">8. Data model</a><ul class="toc__sub"><li><a href="#81-entity-relationship-diagram">8.1 Entity relationship diagram</a></li><li><a href="#82-room-entities">8.2 Room entities</a></li><li><a href="#83-index-rationale">8.3 Index rationale</a></li><li><a href="#84-key-queries">8.4 Key queries</a></li><li><a href="#85-identifiers-and-migrations">8.5 Identifiers and migrations</a></li></ul></li><li class="toc__group"><a href="#9-internal-contracts">9. Internal contracts</a><ul class="toc__sub"><li><a href="#91-domain-models">9.1 Domain models</a></li><li><a href="#92-errors">9.2 Errors</a></li><li><a href="#93-use-cases">9.3 Use cases</a></li><li><a href="#94-budgetmath--the-pure-core">9.4 BudgetMath — the pure core</a></li><li><a href="#95-backup-file-format">9.5 Backup file format</a></li></ul></li><li class="toc__group"><a href="#10-ui-and-user-flows">10. UI and user flows</a><ul class="toc__sub"><li><a href="#101-navigation">10.1 Navigation</a></li><li><a href="#102-screens">10.2 Screens</a></li><li><a href="#103-ui-state-contract">10.3 UI state contract</a></li><li><a href="#104-design-system">10.4 Design system</a></li><li><a href="#105-rollover-flow">10.5 Rollover flow</a></li></ul></li><li class="toc__group"><a href="#11-security-considerations">11. Security considerations</a><ul class="toc__sub"><li><a href="#111-threat-model">11.1 Threat model</a></li><li><a href="#112-concrete-requirements">11.2 Concrete requirements</a></li></ul></li><li class="toc__group"><a href="#12-testing-strategy">12. Testing strategy</a><ul class="toc__sub"><li><a href="#121-layers">12.1 Layers</a></li><li><a href="#122-cross-implementation-parity">12.2 Cross-implementation parity</a></li><li><a href="#123-definition-of-done-for-any-task">12.3 Definition of done for any task</a></li></ul></li><li class="toc__group"><a href="#13-ai-workflow">13. AI workflow</a><ul class="toc__sub"><li><a href="#131-build-order-for-an-agent">13.1 Build order for an agent</a></li><li><a href="#132-rules-for-agents-working-in-this-repository">13.2 Rules for agents working in this repository</a></li></ul></li><li class="toc__group"><a href="#14-implementation-plan">14. Implementation plan</a></li><li class="toc__group"><a href="#15-development-tasks">15. Development tasks</a><ul class="toc__sub"><li><a href="#phase-1--scaffold">Phase 1 — Scaffold</a></li><li><a href="#phase-2--data-layer">Phase 2 — Data layer</a></li><li><a href="#phase-3--budget-engine">Phase 3 — Budget engine</a></li><li><a href="#phase-4--transactions-and-categories-ui">Phase 4 — Transactions and categories UI</a></li><li><a href="#phase-5--budgets-and-dashboard-ui">Phase 5 — Budgets and dashboard UI</a></li><li><a href="#phase-6--reports-and-charts">Phase 6 — Reports and charts</a></li><li><a href="#phase-7--lock-backup-and-polish">Phase 7 — Lock, backup, and polish</a></li></ul></li><li class="toc__group"><a href="#16-acceptance-criteria">16. Acceptance criteria</a><ul class="toc__sub"><li><a href="#161-functional">16.1 Functional</a></li><li><a href="#162-non-functional">16.2 Non-functional</a></li><li><a href="#163-parity">16.3 Parity</a></li></ul></li><li class="toc__group"><a href="#17-open-questions">17. Open questions</a></li><li class="toc__group"><a href="#18-traceability">18. Traceability</a></li></ul>
+    <p class="sidebar__empty">No matching section.</p>
+  </nav>
+
+  <main class="main">
+    <div class="doc">
+      <div class="facts">
+        <span>Sections <b>18</b></span>
+        <span>Words <b>11,787</b></span>
+        <span>Reading time <b>54 min</b></span>
+        <span>Diagrams <b>5</b></span>
+        <span>Tables <b>6</b></span>
+        <span>Source updated <b>2026-08-21</b></span>
+      </div>
+      <article class="prose">
+        <h1 id="mini-finance-tracker--android-offline-first-specification">Mini Finance Tracker — Android (Offline-First) Specification</h1>
+<p><strong>Document version:</strong> 1.0<br><strong>Status:</strong> Approved for implementation<br><strong>Target:</strong> Native Android app, on-device storage only, no backend<br><strong>Reference implementation:</strong> <a href="https://github.com/yanpaingkyaw/finance-tracker-app" target="_blank" rel="noopener noreferrer"><code>yanpaingkyaw/finance-tracker-app</code></a> (React + Vite web client, Express + Prisma + Neon Postgres API)</p>
+<hr>
+<h2 id="1-overview">1. Overview<a class="anchor" href="#1-overview" aria-label="Copy link to this section">#</a></h2>
+<p>Mini Finance Tracker is a personal budgeting app built around one distinctive idea: a <strong>monthly carryover pool</strong>. Money you did not spend in a category last month becomes a shared pool this month that automatically absorbs overspending in any category. The result is a budget that flexes with real life instead of showing red the moment one category goes over.</p>
+<p>This document specifies an Android rewrite of that product. The feature set is preserved exactly; the architecture is fundamentally different.</p>
+<h3 id="11-what-changes-from-the-reference-app">1.1 What changes from the reference app<a class="anchor" href="#11-what-changes-from-the-reference-app" aria-label="Copy link to this section">#</a></h3>
+<p>The reference app is a three-tier web application: a React SPA talks over HTTP to an Express API, which persists to Neon Postgres via Prisma. Authentication is email/password with bcrypt hashing and JWT bearer tokens, and every database query is scoped by <code>userId</code> to isolate users sharing the same database.</p>
+<blockquote>
+<p><strong>Correction to the original brief:</strong> the reference repository does not use Supabase. It uses Neon Postgres accessed through Prisma from a custom Express API. The goal of removing the remote database and server still applies identically.</p>
+</blockquote>
+<p>The Android app collapses all three tiers into a single process on the device:</p>
+<div class="table-scroll"><table><thead><tr><th>Concern</th><th>Reference (web)</th><th>Android (this spec)</th></tr></thead><tbody><tr><td>UI</td><td>React + Vite + Tailwind</td><td>Jetpack Compose + Material 3</td></tr>
+<tr><td>Transport</td><td>HTTP + JSON over <code>fetch</code></td><td>Direct in-process function calls</td></tr>
+<tr><td>Business logic</td><td>Express services on the server</td><td>Kotlin domain layer in the app</td></tr>
+<tr><td>Persistence</td><td>Neon Postgres via Prisma</td><td>Room (SQLite) in app-private storage</td></tr>
+<tr><td>Identity</td><td>Email/password, bcrypt, JWT, <code>userId</code> on every row</td><td>Single local profile, optional PIN/biometric app lock, no <code>userId</code> column</td></tr>
+<tr><td>Multi-device sync</td><td>Implicit via shared database</td><td>None; manual JSON export/import</td></tr>
+<tr><td>Network</td><td>Required</td><td><strong>None</strong> — the app declares no <code>INTERNET</code> permission</td></tr></tbody></table></div>
+<h3 id="12-why-these-choices">1.2 Why these choices<a class="anchor" href="#12-why-these-choices" aria-label="Copy link to this section">#</a></h3>
+<p>Removing the server removes the reason accounts existed. There is no shared database, so there is nobody to isolate the user&#39;s data from at the query level; the Android sandbox already does that at the OS level. A password checked entirely offline against a local hash offers little real protection because an attacker with the device can read the database file directly. What genuinely helps is an OS-backed lock, so email/password is replaced by an <strong>optional PIN or biometric app lock</strong>.</p>
+<p>Removing the server also removes the safety net of a hosted database. Data now lives in exactly one place, so <strong>manual encrypted JSON export/import</strong> is a first-class v1 feature rather than a nice-to-have.</p>
+<hr>
+<h2 id="2-goals">2. Goals<a class="anchor" href="#2-goals" aria-label="Copy link to this section">#</a></h2>
+<ol>
+<li>Reproduce every user-facing capability of the reference web app: transactions, categories, monthly budgets, the carryover pool, the budget-health dashboard, and monthly reports.</li>
+<li>Preserve the budget and carryover arithmetic <strong>exactly</strong>, so numbers computed by the Android app match the web app given identical input.</li>
+<li>Work fully offline, permanently. No network calls, no accounts, no telemetry.</li>
+<li>Keep all data in app-private storage that no other app can read.</li>
+<li>Give the user a reliable way to back up and restore their data.</li>
+<li>Ship a codebase an AI coding agent or a solo developer can build and extend, with the money-critical logic covered by tests.</li>
+</ol>
+<h2 id="3-non-goals">3. Non-goals<a class="anchor" href="#3-non-goals" aria-label="Copy link to this section">#</a></h2>
+<p>These are explicitly <strong>out of scope for v1</strong> and must not be built speculatively:</p>
+<ul>
+<li>Cloud sync, accounts, or any server component.</li>
+<li>Multi-currency. The app is MMK-only, matching the reference.</li>
+<li>Multiple local profiles on one device (see <a href="#17-open-questions">Open Questions</a>).</li>
+<li>Recurring or scheduled transactions.</li>
+<li>Savings goals, debt tracking, or net-worth tracking.</li>
+<li>Receipt photos, OCR, or bank/SMS transaction import.</li>
+<li>Widgets, notifications, or reminders.</li>
+<li>iOS or web builds.</li>
+<li>Any AI, LLM, or speech feature. The product has no AI surface; see <a href="#13-ai-workflow">§13</a>.</li>
+</ul>
+<hr>
+<h2 id="4-user-stories">4. User stories<a class="anchor" href="#4-user-stories" aria-label="Copy link to this section">#</a></h2>
+<p>Written from the perspective of a single device owner tracking personal finances.</p>
+<h3 id="41-onboarding-and-access">4.1 Onboarding and access<a class="anchor" href="#41-onboarding-and-access" aria-label="Copy link to this section">#</a></h3>
+<ul>
+<li><span class="req-id">US-01</span> — As a first-time user, I want the app to open straight into a usable dashboard with sensible default categories, so I can record my first transaction without any setup.</li>
+<li><span class="req-id">US-02</span> — As a privacy-conscious user, I want to optionally require a PIN or my fingerprint to open the app, so someone holding my unlocked phone cannot browse my finances.</li>
+<li><span class="req-id">US-03</span> — As a user who set a PIN, I want to unlock with biometrics when available and fall back to the PIN when it fails, so unlocking is fast but never blocks me out.</li>
+</ul>
+<h3 id="42-transactions">4.2 Transactions<a class="anchor" href="#42-transactions" aria-label="Copy link to this section">#</a></h3>
+<ul>
+<li><span class="req-id">US-04</span> — As a user, I want to add an income or expense with an amount, category, date, and optional note, so my records reflect what actually happened.</li>
+<li><span class="req-id">US-05</span> — As a user, I want the transaction&#39;s income/expense nature to follow the category I picked, so I cannot accidentally file salary as an expense.</li>
+<li><span class="req-id">US-06</span> — As a user, I want to filter transactions by month, so I can review a specific period.</li>
+<li><span class="req-id">US-07</span> — As a user, I want to edit or delete a transaction, with a confirmation before deletion, so mistakes are recoverable and accidents are prevented.</li>
+</ul>
+<h3 id="43-categories">4.3 Categories<a class="anchor" href="#43-categories" aria-label="Copy link to this section">#</a></h3>
+<ul>
+<li><span class="req-id">US-08</span> — As a user, I want a starter set of income and expense categories, so the app is useful immediately.</li>
+<li><span class="req-id">US-09</span> — As a user, I want to create, rename, and re-type my own categories, so the app matches how I think about my money.</li>
+<li><span class="req-id">US-10</span> — As a user, I want the app to refuse to delete a category that transactions or budgets still reference, and to tell me why, so my history never breaks.</li>
+</ul>
+<h3 id="44-budgets-and-carryover">4.4 Budgets and carryover<a class="anchor" href="#44-budgets-and-carryover" aria-label="Copy link to this section">#</a></h3>
+<ul>
+<li><span class="req-id">US-11</span> — As a user, I want to set a planned monthly amount per expense category, so I have a target to measure against.</li>
+<li><span class="req-id">US-12</span> — As a user, I want each new month to inherit last month&#39;s plan automatically, so I do not re-enter the same numbers every month.</li>
+<li><span class="req-id">US-13</span> — As a user, I want money I did not spend last month to become a pool that absorbs this month&#39;s overspending, so one bad category does not make the whole month look like a failure.</li>
+<li><span class="req-id">US-14</span> — As a user, I want to see how much of the pool has been consumed and how much real deficit remains after the pool is applied, so I know whether I actually have a problem.</li>
+<li><span class="req-id">US-15</span> — As a user, I want to close a month, so the plan and pool roll forward deliberately rather than by accident.</li>
+</ul>
+<h3 id="45-insight">4.5 Insight<a class="anchor" href="#45-insight" aria-label="Copy link to this section">#</a></h3>
+<ul>
+<li><span class="req-id">US-16</span> — As a user, I want a dashboard showing what is left this month, my overall budget health, the categories closest to trouble, and my latest transactions, so one screen tells me where I stand.</li>
+<li><span class="req-id">US-17</span> — As a user, I want a report over a month range with income, expense, net, planned, spent, and deficit per month plus per-category totals, so I can see trends.</li>
+<li><span class="req-id">US-18</span> — As a user, I want budget-versus-actual bar charts by month and by category, so trends are visible at a glance.</li>
+</ul>
+<h3 id="46-data-ownership">4.6 Data ownership<a class="anchor" href="#46-data-ownership" aria-label="Copy link to this section">#</a></h3>
+<ul>
+<li><span class="req-id">US-19</span> — As a user, I want to export all my data to a single file I control, so I am protected against losing or replacing my phone.</li>
+<li><span class="req-id">US-20</span> — As a user, I want to import a previously exported file, so I can restore or migrate my history.</li>
+<li><span class="req-id">US-21</span> — As a user, I want to wipe all app data deliberately, so I can start over or hand the device on safely.</li>
+</ul>
+<hr>
+<h2 id="5-functional-requirements">5. Functional requirements<a class="anchor" href="#5-functional-requirements" aria-label="Copy link to this section">#</a></h2>
+<p>Requirements are numbered <code>FR-&lt;area&gt;-&lt;n&gt;</code> and are testable. Rules marked <span class="badge-parity">parity</span> replicate reference-app behaviour exactly and must not be &quot;improved&quot; without an explicit decision, because they affect computed money values.</p>
+<h3 id="51-money-and-dates">5.1 Money and dates<a class="anchor" href="#51-money-and-dates" aria-label="Copy link to this section">#</a></h3>
+<ul>
+<li><span class="req-id">FR-M-1</span> — All monetary values are stored as <code>Long</code> in <strong>minor units</strong>. <span class="badge-parity">parity</span> For MMK the app treats one minor unit as one kyat: a stored value of <code>65000</code> means 65,000 MMK. This matches the reference app, where <code>Intl.NumberFormat</code> renders <code>amountMinor</code> directly with zero fraction digits. No division by 100 occurs anywhere.</li>
+<li><span class="req-id">FR-M-2</span> — Money is never represented as <code>Float</code> or <code>Double</code> in storage, domain logic, or serialization.</li>
+<li><span class="req-id">FR-M-3</span> — Money is displayed grouped by thousands with no decimals and an <code>MMK</code> marker, for example <code>65,000 MMK</code>. Negative values render with a leading minus, for example <code>-12,500 MMK</code>.</li>
+<li><span class="req-id">FR-M-4</span> — A transaction date is a <strong>calendar date with no time component</strong>, stored as <code>LocalDate.toEpochDay()</code>. This structurally eliminates the timezone-boundary drift the reference app worked around by storing timestamps at local noon.</li>
+<li><span class="req-id">FR-M-5</span> — A budget period is identified by a <code>yearMonth</code> string in <code>YYYY-MM</code> format, validated against <code>^\d{4}-(0[1-9]|1[0-2])$</code>. <span class="badge-parity">parity</span></li>
+<li><span class="req-id">FR-M-6</span> — A month&#39;s date range is <code>[first day of month, first day of next month)</code>, half-open. <span class="badge-parity">parity</span></li>
+</ul>
+<h3 id="52-app-lock">5.2 App lock<a class="anchor" href="#52-app-lock" aria-label="Copy link to this section">#</a></h3>
+<ul>
+<li><span class="req-id">FR-L-1</span> — App lock is <strong>off by default</strong>. A fresh install opens directly to the dashboard.</li>
+<li><span class="req-id">FR-L-2</span> — The user may enable a lock in Settings by choosing a 4–8 digit PIN, entered twice and required to match.</li>
+<li><span class="req-id">FR-L-3</span> — The PIN is never stored in plaintext. It is stored as a PBKDF2-HMAC-SHA256 hash (minimum 120,000 iterations) with a 16-byte random salt, inside <code>EncryptedSharedPreferences</code>.</li>
+<li><span class="req-id">FR-L-4</span> — When a lock is enabled and device biometrics are enrolled, the unlock screen offers biometric authentication with the PIN always available as fallback.</li>
+<li><span class="req-id">FR-L-5</span> — The lock screen is shown on cold start and whenever the app returns to the foreground after more than 60 seconds in the background.</li>
+<li><span class="req-id">FR-L-6</span> — After 5 consecutive failed PIN attempts the app imposes a 30-second cooldown, doubling on each subsequent group of 5 failures up to a 15-minute maximum. <strong>The app never wipes data due to failed attempts.</strong></li>
+<li><span class="req-id">FR-L-7</span> — Disabling the lock requires entering the current PIN.</li>
+<li><span class="req-id">FR-L-8</span> — When a lock is enabled, <code>FLAG_SECURE</code> is set on the activity window, excluding the app from the recents thumbnail and blocking screenshots.</li>
+</ul>
+<h3 id="53-categories">5.3 Categories<a class="anchor" href="#53-categories" aria-label="Copy link to this section">#</a></h3>
+<ul>
+<li><span class="req-id">FR-C-1</span> — On first launch the app seeds these categories, each flagged <code>isSeed = true</code>: <span class="badge-parity">parity</span><ul>
+<li>Income: <code>Salary</code>, <code>Freelance</code>, <code>Other Income</code></li>
+<li>Expense: <code>Food</code>, <code>Transport</code>, <code>Utilities</code>, <code>Rent</code>, <code>Health</code>, <code>Shopping</code>, <code>Entertainment</code>, <code>Misc</code></li>
+</ul>
+</li>
+<li><span class="req-id">FR-C-2</span> — Seeding is idempotent and runs only when the category table is empty.</li>
+<li><span class="req-id">FR-C-3</span> — A category has a <code>name</code> (trimmed, 1–50 characters) and a <code>type</code> of <code>INCOME</code> or <code>EXPENSE</code>. <span class="badge-parity">parity</span></li>
+<li><span class="req-id">FR-C-4</span> — <code>(name, type)</code> is unique. Attempting to create a duplicate fails with <code>DuplicateCategory</code>. <span class="badge-parity">parity</span></li>
+<li><span class="req-id">FR-C-5</span> — Categories are listed sorted by <code>type</code> ascending then <code>name</code> ascending, so <code>EXPENSE</code> precedes <code>INCOME</code>. <span class="badge-parity">parity</span></li>
+<li><span class="req-id">FR-C-6</span> — A category may be renamed and its type changed, including seed categories.</li>
+<li><span class="req-id">FR-C-7</span> — Deleting a category referenced by any transaction or any budget item fails with <code>CategoryInUse</code>. The UI surfaces the message <em>&quot;Cannot delete category already used in transactions or budgets.&quot;</em> <span class="badge-parity">parity</span></li>
+<li><span class="req-id">FR-C-8</span> — Deletion is preceded by a confirmation dialog.</li>
+<li><span class="req-id">FR-C-9</span> — Changing a category&#39;s type updates the <code>type</code> of all its existing transactions to match, keeping transactions consistent with <code>FR-T-2</code>.</li>
+</ul>
+<blockquote>
+<p><strong>Note on FR-C-9:</strong> the reference app leaves existing transactions untouched when a category&#39;s type changes, producing rows whose <code>type</code> disagrees with their category. This is a defect, and correcting it is an intentional deviation. It cannot change carryover arithmetic, which reads only <code>EXPENSE</code> transactions joined by <code>categoryId</code>.</p>
+</blockquote>
+<h3 id="54-transactions">5.4 Transactions<a class="anchor" href="#54-transactions" aria-label="Copy link to this section">#</a></h3>
+<ul>
+<li><span class="req-id">FR-T-1</span> — A transaction has <code>amountMinor</code> (integer, strictly greater than 0), <code>categoryId</code>, <code>date</code>, and an optional <code>note</code> (trimmed, max 200 characters, empty string stored as <code>null</code>). <span class="badge-parity">parity</span></li>
+<li><span class="req-id">FR-T-2</span> — A transaction&#39;s <code>type</code> is <strong>derived from its category&#39;s type</strong> and is never chosen directly by the user. <span class="badge-parity">parity</span></li>
+<li><span class="req-id">FR-T-3</span> — Transactions are listed sorted by <code>date</code> descending, then <code>createdAt</code> descending. <span class="badge-parity">parity</span></li>
+<li><span class="req-id">FR-T-4</span> — The list can be filtered to a single <code>yearMonth</code>; with no filter, all transactions are returned.</li>
+<li><span class="req-id">FR-T-5</span> — Creating a transaction against a nonexistent category fails with <code>CategoryNotFound</code>. <span class="badge-parity">parity</span></li>
+<li><span class="req-id">FR-T-6</span> — Editing a transaction supports partial updates of amount, category, date, and note. Changing the category re-derives <code>type</code>. <span class="badge-parity">parity</span></li>
+<li><span class="req-id">FR-T-7</span> — Deletion is preceded by a confirmation dialog and is permanent.</li>
+<li><span class="req-id">FR-T-8</span> — The transaction list is paged, loading 50 rows at a time as the user scrolls. This addresses the unbounded-query concern raised in the reference code review.</li>
+</ul>
+<h3 id="55-budget-months">5.5 Budget months<a class="anchor" href="#55-budget-months" aria-label="Copy link to this section">#</a></h3>
+<ul>
+<li><p><span class="req-id">FR-B-1</span> — Budgeting is <strong>expense-only</strong>. Income categories never appear in a budget. <span class="badge-parity">parity</span></p>
+</li>
+<li><p><span class="req-id">FR-B-2</span> — A <code>BudgetMonth</code> row is materialized on demand by <code>ensureBudgetMonth(yearMonth)</code>. <span class="badge-parity">parity</span></p>
+</li>
+<li><p><span class="req-id">FR-B-3</span> — When materializing month <code>M</code>, if month <code>M-1</code> exists the app: <span class="badge-parity">parity</span></p>
+<ol>
+<li>copies every budget item from <code>M-1</code> into <code>M</code> with the same <code>plannedMinor</code>;</li>
+<li>sets <code>M.carryoverPoolMinor = (M-1).totalUnusedMinor + (M-1).carryoverRemainingMinor</code>.</li>
+</ol>
+<p>If <code>M-1</code> does not exist, <code>M</code> is created empty with <code>carryoverPoolMinor = 0</code>.</p>
+</li>
+<li><p><span class="req-id">FR-B-4</span> — <code>ensureBudgetMonth</code> is idempotent and concurrency-safe: it runs inside a single database transaction and relies on the unique index on <code>yearMonth</code>, so two simultaneous callers cannot create duplicate rows. This fixes the race condition identified in the reference code review.</p>
+</li>
+<li><p><span class="req-id">FR-B-5</span> — Saving a budget plan replaces <strong>all</strong> items for that month atomically: existing items are deleted and the submitted set is inserted. Duplicate <code>categoryId</code> entries in the submission are de-duplicated last-write-wins. <span class="badge-parity">parity</span></p>
+</li>
+<li><p><span class="req-id">FR-B-6</span> — Every submitted <code>categoryId</code> must be an existing <code>EXPENSE</code> category; otherwise the save fails with <code>InvalidBudgetCategory</code> and nothing is written. <span class="badge-parity">parity</span></p>
+</li>
+<li><p><span class="req-id">FR-B-7</span> — <code>plannedMinor</code> must be an integer greater than or equal to 0. <span class="badge-parity">parity</span></p>
+</li>
+<li><p><span class="req-id">FR-B-8</span> — Closing month <code>M</code> stamps <code>M.closedAt</code> with the current instant and materializes month <code>M+1</code>. <span class="badge-parity">parity</span></p>
+</li>
+<li><p><span class="req-id">FR-B-9</span> — Closing is preceded by a confirmation dialog explaining that unused budget will roll into the next month&#39;s pool.</p>
+</li>
+<li><p><span class="req-id">FR-B-10</span> — A closed month remains fully editable. <span class="badge-parity">parity</span> <code>closedAt</code> is informational in v1; it drives the &quot;Closed&quot; badge and nothing else.</p>
+</li>
+</ul>
+<h3 id="56-budget-arithmetic--the-core-of-the-product">5.6 Budget arithmetic — the core of the product<a class="anchor" href="#56-budget-arithmetic--the-core-of-the-product" aria-label="Copy link to this section">#</a></h3>
+<p>This section is normative. Every formula must be implemented exactly as written and covered by unit tests.</p>
+<p>For a month <code>M</code>, given its budget items and the expense transactions that fall inside <code>M</code>:</p>
+<div class="codeblock"><div class="codeblock__bar"><span>text</span><button class="copybtn" type="button">Copy</button></div><pre><code>spent(category)          = Σ amountMinor of EXPENSE transactions in M for that category
+remaining(item)          = item.plannedMinor − spent(item.categoryId)
+
+totalPlannedMinor        = Σ item.plannedMinor                     over all items
+totalSpentMinor          = Σ spent(item.categoryId)                over all items
+totalOverspentMinor      = Σ |remaining(item)| where remaining &lt; 0
+totalUnusedMinor         = Σ  remaining(item)  where remaining ≥ 0
+totalRawRemainingMinor   = totalPlannedMinor − totalSpentMinor
+
+carryoverUsedMinor       = min(carryoverPoolMinor, totalOverspentMinor)
+carryoverRemainingMinor  = max(0, carryoverPoolMinor − carryoverUsedMinor)
+effectiveDeficitMinor    = max(0, totalOverspentMinor − carryoverUsedMinor)</code></pre></div><p>Four consequences are easy to get wrong and must be preserved:</p>
+<ul>
+<li><span class="req-id">FR-BM-1</span> — <code>totalSpentMinor</code> sums spend <strong>only for categories that have a budget item</strong> in <code>M</code>. Spending in an expense category with no budget item is invisible to the budget summary, though it still appears in the transaction list and in the report&#39;s <code>expenseMinor</code>. <span class="badge-parity">parity</span></li>
+<li><span class="req-id">FR-BM-2</span> — Overspend and unused are computed <strong>per category and then aggregated</strong>. They are not derived from <code>totalRawRemainingMinor</code>, so a month can simultaneously report a positive <code>totalRawRemainingMinor</code> and a positive <code>totalOverspentMinor</code>. <span class="badge-parity">parity</span></li>
+<li><span class="req-id">FR-BM-3</span> — The pool offsets <strong>aggregate</strong> overspend across all categories, not per-category overspend. <span class="badge-parity">parity</span></li>
+<li><span class="req-id">FR-BM-4</span> — The pool carried into the next month is <code>totalUnusedMinor + carryoverRemainingMinor</code>, so an unconsumed pool compounds forward. <span class="badge-parity">parity</span></li>
+</ul>
+<p>The month view returned to the UI lists <strong>all</strong> expense categories, including those with no budget item, showing <code>plannedMinor = 0</code> and their actual <code>spentMinor</code>. <span class="badge-parity">parity</span></p>
+<h3 id="57-reports">5.7 Reports<a class="anchor" href="#57-reports" aria-label="Copy link to this section">#</a></h3>
+<ul>
+<li><span class="req-id">FR-R-1</span> — A report covers an inclusive <code>from</code>..<code>to</code> month range. <code>from</code> must be less than or equal to <code>to</code>; otherwise the request fails with <code>InvalidMonthRange</code>. <span class="badge-parity">parity</span></li>
+<li><span class="req-id">FR-R-2</span> — Per month, the report returns <code>yearMonth</code>, <code>incomeMinor</code>, <code>expenseMinor</code>, <code>netMinor</code> (<code>income − expense</code>), <code>totalPlannedMinor</code>, <code>totalSpentMinor</code>, and <code>effectiveDeficitMinor</code>. <span class="badge-parity">parity</span></li>
+<li><span class="req-id">FR-R-3</span> — <code>incomeMinor</code> and <code>expenseMinor</code> cover <strong>all</strong> transactions in the month regardless of budget membership, unlike <code>totalSpentMinor</code>. <span class="badge-parity">parity</span></li>
+<li><span class="req-id">FR-R-4</span> — Category totals aggregate <code>plannedMinor</code> and <code>spentMinor</code> across the whole range, sorted by <code>spentMinor</code> descending. <span class="badge-parity">parity</span></li>
+<li><span class="req-id">FR-R-5</span> — Generating a report materializes every <code>BudgetMonth</code> in the range as a deliberate, atomic step before reading, preserving the reference app&#39;s carryover chaining. See <a href="#adr-005--report-generation-materializes-months-explicitly">ADR-005</a>.</li>
+<li><span class="req-id">FR-R-6</span> — The range is capped at 24 months to bound work and chart width. Exceeding it fails with <code>MonthRangeTooLarge</code>.</li>
+</ul>
+<h3 id="58-dashboard">5.8 Dashboard<a class="anchor" href="#58-dashboard" aria-label="Copy link to this section">#</a></h3>
+<p>The dashboard mirrors the reference app&#39;s mobile command-center layout. All formulas are <span class="badge-parity">parity</span>.</p>
+<ul>
+<li><span class="req-id">FR-D-1</span> — Hero figure &quot;Month remaining&quot; = <code>totalRawRemainingMinor + carryoverRemainingMinor</code>.</li>
+<li><span class="req-id">FR-D-2</span> — Health label: <code>Action</code> when <code>effectiveDeficitMinor &gt; 0</code>; otherwise <code>Watch</code> when <code>totalOverspentMinor &gt; 0</code>; otherwise <code>Good</code>.</li>
+<li><span class="req-id">FR-D-3</span> — Health message: <em>&quot;Warning: Monthly spending exceeded budget and carryover pool.&quot;</em> / <em>&quot;Overspending detected, but carryover pool covered it this month.&quot;</em> / <em>&quot;Healthy budget month so far.&quot;</em></li>
+<li><span class="req-id">FR-D-4</span> — Progress bar = <code>min(100, round(totalSpentMinor / totalPlannedMinor × 100))</code>, and <code>0</code> when <code>totalPlannedMinor ≤ 0</code>.</li>
+<li><span class="req-id">FR-D-5</span> — &quot;Needs attention&quot; lists up to 3 categories where <code>plannedMinor &gt; 0 || spentMinor &gt; 0</code>, sorted with overspent categories first, then by usage ratio descending, where a category with <code>plannedMinor == 0</code> is assigned ratio <code>999</code>.</li>
+<li><span class="req-id">FR-D-6</span> — &quot;Recent transactions&quot; lists the 3 most recent transactions in the selected month by date descending.</li>
+<li><span class="req-id">FR-D-7</span> — Compact amounts abbreviate: <code>≥ 1,000,000</code> renders as <code>M</code> with one decimal (<code>1.2M</code>), <code>≥ 1,000</code> renders as rounded <code>k</code> (<code>65k</code>), otherwise the raw integer.</li>
+<li><span class="req-id">FR-D-8</span> — The month selector defaults to the current month.</li>
+</ul>
+<h3 id="59-backup-and-restore">5.9 Backup and restore<a class="anchor" href="#59-backup-and-restore" aria-label="Copy link to this section">#</a></h3>
+<ul>
+<li><span class="req-id">FR-X-1</span> — Export writes a single JSON document containing every category, transaction, budget month, and budget item, plus a schema version and export timestamp.</li>
+<li><span class="req-id">FR-X-2</span> — Export uses the Storage Access Framework (<code>ACTION_CREATE_DOCUMENT</code>), so the user picks the destination. The app requests no storage permissions.</li>
+<li><span class="req-id">FR-X-3</span> — The default filename is <code>finance-tracker-backup-YYYY-MM-DD-HHmm.json</code>.</li>
+<li><span class="req-id">FR-X-4</span> — Export may optionally be encrypted with a user-supplied passphrase using AES-256-GCM with a PBKDF2-HMAC-SHA256-derived key (minimum 120,000 iterations, 16-byte salt, 12-byte IV). Encrypted exports use the same envelope with <code>encrypted: true</code> and a Base64 <code>payload</code> field.</li>
+<li><span class="req-id">FR-X-5</span> — Import offers two modes, chosen explicitly by the user before anything is written:<ul>
+<li><strong>Replace</strong> — wipe all existing data, then load the file.</li>
+<li><strong>Merge</strong> — insert rows whose <code>id</code> does not already exist; skip rows whose <code>id</code> collides. Categories additionally match on <code>(name, type)</code> and reuse the existing row&#39;s id, remapping references in the imported data.</li>
+</ul>
+</li>
+<li><span class="req-id">FR-X-6</span> — Import validates the entire document before writing anything and runs as a single database transaction. A malformed file leaves existing data untouched and reports <code>InvalidBackupFile</code> with the failing field.</li>
+<li><span class="req-id">FR-X-7</span> — Import rejects a <code>schemaVersion</code> newer than the app supports with <code>UnsupportedBackupVersion</code>.</li>
+<li><span class="req-id">FR-X-8</span> — &quot;Erase all data&quot; in Settings requires a typed confirmation (the word <code>DELETE</code>), then clears the database and re-seeds default categories.</li>
+</ul>
+<hr>
+<h2 id="6-non-functional-requirements">6. Non-functional requirements<a class="anchor" href="#6-non-functional-requirements" aria-label="Copy link to this section">#</a></h2>
+<ul>
+<li><strong>NFR-1 — No network.</strong> The manifest declares no <code>android.permission.INTERNET</code>. This is verified by an automated manifest-merger assertion in CI, making network access a build failure rather than a code-review concern.</li>
+<li><strong>NFR-2 — Cold start.</strong> Time to interactive dashboard is under 1.5 s on a mid-range device (Snapdragon 6-series class, 4 GB RAM) with 5,000 transactions.</li>
+<li><strong>NFR-3 — Interaction latency.</strong> Month switching and list scrolling stay under 16 ms per frame at the 95th percentile; no dropped-frame jank on the transaction list.</li>
+<li><strong>NFR-4 — Data volume.</strong> Correct and responsive behaviour at 20,000 transactions, 100 categories, and 120 budget months.</li>
+<li><strong>NFR-5 — Main-thread purity.</strong> No database or file I/O on the main thread. Enforced by StrictMode in debug builds.</li>
+<li><strong>NFR-6 — Durability.</strong> Every multi-row mutation is atomic. A process kill mid-operation never leaves partial state.</li>
+<li><strong>NFR-7 — Offline permanence.</strong> All features work in airplane mode, indefinitely, with no degradation.</li>
+<li><strong>NFR-8 — Accessibility.</strong> All interactive targets are at least 48 × 48 dp; every icon-only control has a content description; the UI is usable at 200% font scale; colour is never the sole carrier of meaning (overspend shows a label as well as red).</li>
+<li><strong>NFR-9 — Localization readiness.</strong> All user-facing strings live in <code>strings.xml</code>. v1 ships English only; Burmese is a v2 candidate.</li>
+<li><strong>NFR-10 — Theming.</strong> Light and dark themes both supported, following the system setting, with a manual override in Settings.</li>
+<li><strong>NFR-11 — Test coverage.</strong> Domain layer (<code>BudgetMath</code>, use cases, validators) at 90% line coverage minimum. The build fails below this threshold.</li>
+<li><strong>NFR-12 — APK size.</strong> Release APK under 12 MB, aided by R8 minification and resource shrinking.</li>
+<li><strong>NFR-13 — Compatibility.</strong> <code>minSdk 26</code>, <code>targetSdk 36</code>, <code>compileSdk 36</code>.</li>
+<li><strong>NFR-14 — No third-party analytics, crash reporting, or advertising SDKs.</strong></li>
+</ul>
+<hr>
+<h2 id="7-architecture">7. Architecture<a class="anchor" href="#7-architecture" aria-label="Copy link to this section">#</a></h2>
+<h3 id="71-layers">7.1 Layers<a class="anchor" href="#71-layers" aria-label="Copy link to this section">#</a></h3>
+<p>The app follows a pragmatic Clean Architecture with three layers. The domain layer is pure Kotlin with no Android or Room dependencies, which is what makes the money logic cheaply and reliably testable.</p>
+<figure class="diagram"><div class="diagram__canvas" id="diagram-canvas-0"><p class="diagram__pending">Rendering diagram…</p></div><p class="diagram__note">Diagram rendering needs the Mermaid library, which could not be loaded. The diagram source is shown below. Run <code>npm run serve:spec</code> and open the page over <code>http://localhost</code> to render it visually.</p><details class="diagram__source"><summary>Diagram source</summary><div class="codeblock"><div class="codeblock__bar"><span>mermaid</span><button class="copybtn" type="button">Copy</button></div><pre><code>graph TD
+    subgraph P[&quot;Presentation — :app&quot;]
+        UI[&quot;Compose Screens&lt;br/&gt;Material 3&quot;]
+        VM[&quot;ViewModels&lt;br/&gt;StateFlow&amp;lt;UiState&amp;gt;&quot;]
+    end
+
+    subgraph D[&quot;Domain — pure Kotlin, no Android&quot;]
+        UC[&quot;Use Cases&quot;]
+        BM[&quot;BudgetMath&lt;br/&gt;pure functions&quot;]
+        MOD[&quot;Domain Models&quot;]
+        REPO[&quot;Repository Interfaces&quot;]
+    end
+
+    subgraph DA[&quot;Data&quot;]
+        IMPL[&quot;Repository Implementations&quot;]
+        DAO[&quot;Room DAOs&quot;]
+        DB[(&quot;Room / SQLite&lt;br/&gt;app-private&quot;)]
+        DS[&quot;DataStore&lt;br/&gt;preferences&quot;]
+        SEC[&quot;EncryptedSharedPreferences&lt;br/&gt;PIN hash&quot;]
+        BAK[&quot;Backup Serializer&lt;br/&gt;kotlinx.serialization&quot;]
+    end
+
+    UI --&gt; VM
+    VM --&gt; UC
+    UC --&gt; REPO
+    UC --&gt; BM
+    REPO -.implemented by.-&gt; IMPL
+    IMPL --&gt; DAO
+    IMPL --&gt; DS
+    IMPL --&gt; SEC
+    IMPL --&gt; BAK
+    DAO --&gt; DB
+
+    style D fill:#2f7a441a,stroke:#2f7a44
+    style BM fill:#2f7a4438,stroke:#2f7a44,stroke-width:2px</code></pre></div></details></figure>
+<p>Dependencies point inward only. The domain layer knows nothing about Room, Compose, or Android; the presentation layer never touches a DAO.</p>
+<h3 id="72-technology-stack">7.2 Technology stack<a class="anchor" href="#72-technology-stack" aria-label="Copy link to this section">#</a></h3>
+<div class="table-scroll"><table><thead><tr><th>Concern</th><th>Choice</th><th>Rationale</th></tr></thead><tbody><tr><td>Language</td><td>Kotlin 2.1+</td><td>Standard for Android; coroutines and <code>Flow</code> fit reactive local data.</td></tr>
+<tr><td>UI</td><td>Jetpack Compose + Material 3</td><td>Declarative model maps cleanly from the React reference; adaptive layouts for phone and tablet.</td></tr>
+<tr><td>Navigation</td><td>Navigation Compose (type-safe routes)</td><td>Single-activity architecture.</td></tr>
+<tr><td>DI</td><td>Hilt</td><td>Least-friction standard DI for Android; good test support.</td></tr>
+<tr><td>Database</td><td>Room 2.7+</td><td>Compile-time-verified SQL, <code>Flow</code> observability, first-party migration tooling.</td></tr>
+<tr><td>Preferences</td><td>DataStore (Preferences)</td><td>Async, transactional, no <code>SharedPreferences</code> main-thread trap.</td></tr>
+<tr><td>Secrets</td><td><code>androidx.security:security-crypto</code></td><td>PIN hash and salt at rest.</td></tr>
+<tr><td>Biometrics</td><td><code>androidx.biometric</code></td><td>Unified fingerprint/face/device-credential prompt.</td></tr>
+<tr><td>Serialization</td><td><code>kotlinx.serialization</code></td><td>Backup file format; no reflection, works with R8.</td></tr>
+<tr><td>Charts</td><td>Custom Compose <code>Canvas</code> component</td><td>The reference chart is a simple paired bar chart; a bespoke component avoids a dependency and matches the existing design exactly.</td></tr>
+<tr><td>Concurrency</td><td>Coroutines + <code>Flow</code></td><td>Room integration; structured cancellation on screen exit.</td></tr>
+<tr><td>Testing</td><td>JUnit5, Turbine, Room in-memory, Compose UI test, Robolectric</td><td>Layered coverage.</td></tr>
+<tr><td>Build</td><td>Gradle KTS + version catalog (<code>libs.versions.toml</code>)</td><td>Reproducible, agent-friendly dependency management.</td></tr></tbody></table></div>
+<h3 id="73-module-structure">7.3 Module structure<a class="anchor" href="#73-module-structure" aria-label="Copy link to this section">#</a></h3>
+<p>v1 ships as a <strong>single Gradle module</strong> with strict package boundaries. A single module keeps build configuration simple for a solo developer or coding agent; the package structure is deliberately shaped so it can be split into <code>:core:domain</code>, <code>:core:data</code>, and feature modules later without moving logic between layers.</p>
+<div class="codeblock"><div class="codeblock__bar"><span>text</span><button class="copybtn" type="button">Copy</button></div><pre><code>app/src/main/java/com/ypk/financetracker/
+├── FinanceTrackerApp.kt              # @HiltAndroidApp
+├── MainActivity.kt                   # single activity, FLAG_SECURE handling
+├── di/                               # Hilt modules
+│   ├── DatabaseModule.kt
+│   ├── RepositoryModule.kt
+│   └── DispatcherModule.kt
+├── domain/
+│   ├── model/                        # Category, Transaction, BudgetMonthView, ...
+│   ├── error/DomainError.kt
+│   ├── budget/BudgetMath.kt          # pure arithmetic — the heart of the app
+│   ├── repository/                   # interfaces only
+│   └── usecase/
+│       ├── category/
+│       ├── transaction/
+│       ├── budget/
+│       ├── report/
+│       └── backup/
+├── data/
+│   ├── local/
+│   │   ├── FinanceDatabase.kt
+│   │   ├── entity/
+│   │   ├── dao/
+│   │   ├── converter/Converters.kt
+│   │   └── migration/
+│   ├── prefs/SettingsDataStore.kt
+│   ├── security/PinStore.kt
+│   ├── backup/                       # BackupDto, BackupSerializer, BackupCrypto
+│   ├── seed/DefaultCategories.kt
+│   └── repository/                   # implementations
+└── ui/
+    ├── theme/
+    ├── navigation/
+    ├── component/                    # MoneyText, MonthPicker, BudgetVsActualChart, ConfirmDialog
+    ├── lock/
+    ├── dashboard/
+    ├── transactions/
+    ├── categories/
+    ├── budgets/
+    ├── reports/
+    └── settings/</code></pre></div><h3 id="74-architecture-decision-records">7.4 Architecture decision records<a class="anchor" href="#74-architecture-decision-records" aria-label="Copy link to this section">#</a></h3>
+<h4 id="adr-001--native-kotlin-and-jetpack-compose">ADR-001 — Native Kotlin and Jetpack Compose<a class="anchor" href="#adr-001--native-kotlin-and-jetpack-compose" aria-label="Copy link to this section">#</a></h4>
+<p><strong>Context.</strong> The reference app is TypeScript/React, so React Native would maximize skill reuse. The requirement, however, is an Android app whose defining constraint is local-only storage.</p>
+<p><strong>Decision.</strong> Build natively in Kotlin with Jetpack Compose.</p>
+<p><strong>Rationale.</strong> The app&#39;s value is entirely local: SQLite access, biometric unlock, Storage Access Framework, and window security flags. Every one of these is a first-party Android API that React Native reaches only through bridges. Native also produces the smallest binary and the fastest cold start, and Compose&#39;s declarative model transfers React knowledge directly.</p>
+<p><strong>Trade-off.</strong> A future iOS version requires a full rewrite. Accepted: iOS is an explicit non-goal, and the pure-Kotlin domain layer is the part most worth porting, making a Kotlin Multiplatform migration feasible later.</p>
+<h4 id="adr-002--drop-accounts-use-an-optional-device-lock">ADR-002 — Drop accounts; use an optional device lock<a class="anchor" href="#adr-002--drop-accounts-use-an-optional-device-lock" aria-label="Copy link to this section">#</a></h4>
+<p><strong>Context.</strong> The reference app has email/password auth with bcrypt and JWT, and scopes every query by <code>userId</code>.</p>
+<p><strong>Decision.</strong> Remove users entirely. No <code>User</code> table, no <code>userId</code> foreign keys. Offer an optional PIN/biometric app lock instead.</p>
+<p><strong>Rationale.</strong> Server-side authentication existed to isolate users sharing one Postgres database. With one database per device inside the Android app sandbox, that isolation is provided by the OS. An offline password check is theatre: the verifier and the data sit on the same device, so anyone able to bypass the check can read the SQLite file directly. An OS-backed biometric or PIN gate is the control that actually raises the bar.</p>
+<p><strong>Consequence.</strong> Dropping <code>userId</code> removes a column and an index from every table, simplifying queries and shrinking the database.</p>
+<h4 id="adr-003--room-over-raw-sqlite-or-sqldelight">ADR-003 — Room over raw SQLite or SQLDelight<a class="anchor" href="#adr-003--room-over-raw-sqlite-or-sqldelight" aria-label="Copy link to this section">#</a></h4>
+<p><strong>Decision.</strong> Use Room.</p>
+<p><strong>Rationale.</strong> Room verifies SQL at compile time, exposes queries as <code>Flow</code> for automatic UI refresh on write, and provides Google-maintained migration and testing tooling. Its schema JSON export also gives migration tests a concrete artifact to assert against.</p>
+<h4 id="adr-004--materialized-budget-months-not-derived-carryover">ADR-004 — Materialized budget months, not derived carryover<a class="anchor" href="#adr-004--materialized-budget-months-not-derived-carryover" aria-label="Copy link to this section">#</a></h4>
+<p><strong>Context.</strong> <code>carryoverPoolMinor</code> could be recomputed on demand by walking the chain of months from the beginning of history.</p>
+<p><strong>Decision.</strong> Keep the reference app&#39;s model: persist a <code>BudgetMonth</code> row per month with a stored <code>carryoverPoolMinor</code>, created on demand.</p>
+<p><strong>Rationale.</strong> Parity is a stated goal, and the two models genuinely differ in observable behaviour. In the materialized model a month&#39;s pool is frozen when the month is created, so back-dating a transaction into a long-closed month does not silently rewrite every subsequent month&#39;s pool. Recomputing would also be <code>O(months)</code> on every dashboard load.</p>
+<p><strong>Consequence.</strong> Results depend on the order months are materialized, which is why <a href="#adr-005--report-generation-materializes-months-explicitly">ADR-005</a> makes that ordering explicit.</p>
+<h4 id="adr-005--report-generation-materializes-months-explicitly">ADR-005 — Report generation materializes months explicitly<a class="anchor" href="#adr-005--report-generation-materializes-months-explicitly" aria-label="Copy link to this section">#</a></h4>
+<p><strong>Context.</strong> In the reference app, <code>getMonthlyReport</code> calls <code>getBudgetMonthView</code> per month, which calls <code>ensureBudgetMonth</code>, which <strong>writes to the database</strong>. A read-shaped operation therefore has write side effects, and the values it produces depend on which months happen to exist already.</p>
+<p><strong>Decision.</strong> Keep the behaviour for parity, but make it explicit and atomic. A report runs <code>ensureMonthRange(from, to)</code> — a single transaction that materializes every missing month <strong>in ascending chronological order</strong> — and only then reads.</p>
+<p><strong>Rationale.</strong> Ascending order is what makes the carryover chain correct: month <code>M</code> must be created after <code>M-1</code> for it to inherit a pool. Ordering was incidental in the reference implementation and is now guaranteed. Naming the operation honestly also prevents the next developer from &quot;optimizing&quot; the write away and silently zeroing everyone&#39;s carryover.</p>
+<h4 id="adr-006--dates-as-epoch-days-not-timestamps">ADR-006 — Dates as epoch days, not timestamps<a class="anchor" href="#adr-006--dates-as-epoch-days-not-timestamps" aria-label="Copy link to this section">#</a></h4>
+<p><strong>Context.</strong> The reference app stores transaction dates as timestamps pinned to local noon, a workaround for UTC-vs-local date drift.</p>
+<p><strong>Decision.</strong> Store <code>dateEpochDay: Long</code> from <code>LocalDate.toEpochDay()</code>.</p>
+<p><strong>Rationale.</strong> A transaction date is a calendar fact, not an instant. Storing it as a calendar date eliminates the entire class of timezone bugs rather than dodging it, and integer epoch-day range queries are efficient and index-friendly. Import converts legacy ISO timestamps by taking the local calendar date.</p>
+<h4 id="adr-007--single-gradle-module-in-v1">ADR-007 — Single Gradle module in v1<a class="anchor" href="#adr-007--single-gradle-module-in-v1" aria-label="Copy link to this section">#</a></h4>
+<p><strong>Decision.</strong> One <code>:app</code> module with enforced package boundaries.</p>
+<p><strong>Rationale.</strong> Multi-module builds add configuration overhead that pays off on larger teams and codebases. At this size, package discipline plus the dependency rule in <a href="#71-layers">§7.1</a> achieves the same separation. The package layout is pre-shaped for a later split.</p>
+<hr>
+<h2 id="8-data-model">8. Data model<a class="anchor" href="#8-data-model" aria-label="Copy link to this section">#</a></h2>
+<h3 id="81-entity-relationship-diagram">8.1 Entity relationship diagram<a class="anchor" href="#81-entity-relationship-diagram" aria-label="Copy link to this section">#</a></h3>
+<figure class="diagram"><div class="diagram__canvas" id="diagram-canvas-1"><p class="diagram__pending">Rendering diagram…</p></div><p class="diagram__note">Diagram rendering needs the Mermaid library, which could not be loaded. The diagram source is shown below. Run <code>npm run serve:spec</code> and open the page over <code>http://localhost</code> to render it visually.</p><details class="diagram__source"><summary>Diagram source</summary><div class="codeblock"><div class="codeblock__bar"><span>mermaid</span><button class="copybtn" type="button">Copy</button></div><pre><code>erDiagram
+    CATEGORY ||--o{ TRANSACTION  : &quot;classifies&quot;
+    CATEGORY ||--o{ BUDGET_ITEM  : &quot;is planned in&quot;
+    BUDGET_MONTH ||--o{ BUDGET_ITEM : &quot;contains&quot;
+
+    CATEGORY {
+        TEXT    id PK
+        TEXT    name
+        TEXT    type &quot;INCOME | EXPENSE&quot;
+        INTEGER isSeed &quot;0 | 1&quot;
+        INTEGER createdAt &quot;epoch millis&quot;
+        INTEGER updatedAt &quot;epoch millis&quot;
+    }
+
+    TRANSACTION {
+        TEXT    id PK
+        INTEGER amountMinor &quot;&gt; 0&quot;
+        TEXT    type &quot;derived from category&quot;
+        INTEGER dateEpochDay
+        TEXT    note &quot;nullable, max 200&quot;
+        TEXT    categoryId FK
+        INTEGER createdAt
+        INTEGER updatedAt
+    }
+
+    BUDGET_MONTH {
+        TEXT    id PK
+        TEXT    yearMonth UK &quot;YYYY-MM&quot;
+        INTEGER carryoverPoolMinor &quot;default 0&quot;
+        INTEGER closedAt &quot;nullable&quot;
+        INTEGER createdAt
+        INTEGER updatedAt
+    }
+
+    BUDGET_ITEM {
+        TEXT    id PK
+        TEXT    budgetMonthId FK
+        TEXT    categoryId FK
+        INTEGER plannedMinor &quot;&gt;= 0&quot;
+        INTEGER createdAt
+        INTEGER updatedAt
+    }</code></pre></div></details></figure>
+<p>The <code>User</code> table from the reference schema is deliberately absent, along with the <code>userId</code> column on all four remaining tables.</p>
+<h3 id="82-room-entities">8.2 Room entities<a class="anchor" href="#82-room-entities" aria-label="Copy link to this section">#</a></h3>
+<div class="codeblock"><div class="codeblock__bar"><span>kotlin</span><button class="copybtn" type="button">Copy</button></div><pre><code>@Entity(
+    tableName = &quot;categories&quot;,
+    indices = [Index(value = [&quot;name&quot;, &quot;type&quot;], unique = true)]
+)
+data class CategoryEntity(
+    @PrimaryKey val id: String,
+    val name: String,
+    val type: String,          // &quot;INCOME&quot; | &quot;EXPENSE&quot;
+    val isSeed: Boolean,
+    val createdAt: Long,
+    val updatedAt: Long,
+)
+
+@Entity(
+    tableName = &quot;transactions&quot;,
+    foreignKeys = [ForeignKey(
+        entity = CategoryEntity::class,
+        parentColumns = [&quot;id&quot;],
+        childColumns = [&quot;categoryId&quot;],
+        onDelete = ForeignKey.RESTRICT,
+    )],
+    indices = [Index(&quot;dateEpochDay&quot;), Index(&quot;categoryId&quot;)]
+)
+data class TransactionEntity(
+    @PrimaryKey val id: String,
+    val amountMinor: Long,
+    val type: String,
+    val dateEpochDay: Long,
+    val note: String?,
+    val categoryId: String,
+    val createdAt: Long,
+    val updatedAt: Long,
+)
+
+@Entity(
+    tableName = &quot;budget_months&quot;,
+    indices = [Index(value = [&quot;yearMonth&quot;], unique = true)]
+)
+data class BudgetMonthEntity(
+    @PrimaryKey val id: String,
+    val yearMonth: String,
+    val carryoverPoolMinor: Long,
+    val closedAt: Long?,
+    val createdAt: Long,
+    val updatedAt: Long,
+)
+
+@Entity(
+    tableName = &quot;budget_items&quot;,
+    foreignKeys = [
+        ForeignKey(
+            entity = BudgetMonthEntity::class,
+            parentColumns = [&quot;id&quot;], childColumns = [&quot;budgetMonthId&quot;],
+            onDelete = ForeignKey.CASCADE,
+        ),
+        ForeignKey(
+            entity = CategoryEntity::class,
+            parentColumns = [&quot;id&quot;], childColumns = [&quot;categoryId&quot;],
+            onDelete = ForeignKey.RESTRICT,
+        ),
+    ],
+    indices = [
+        Index(value = [&quot;budgetMonthId&quot;, &quot;categoryId&quot;], unique = true),
+        Index(&quot;categoryId&quot;),
+    ]
+)
+data class BudgetItemEntity(
+    @PrimaryKey val id: String,
+    val budgetMonthId: String,
+    val categoryId: String,
+    val plannedMinor: Long,
+    val createdAt: Long,
+    val updatedAt: Long,
+)</code></pre></div><h3 id="83-index-rationale">8.3 Index rationale<a class="anchor" href="#83-index-rationale" aria-label="Copy link to this section">#</a></h3>
+<div class="table-scroll"><table><thead><tr><th>Index</th><th>Serves</th></tr></thead><tbody><tr><td><code>categories(name, type)</code> unique</td><td>FR-C-4 duplicate prevention; category lookup during merge-import.</td></tr>
+<tr><td><code>transactions(dateEpochDay)</code></td><td>Month-range filtering on every dashboard, budget, and report load.</td></tr>
+<tr><td><code>transactions(categoryId)</code></td><td>Per-category spend aggregation; delete-guard counting.</td></tr>
+<tr><td><code>budget_months(yearMonth)</code> unique</td><td>FR-B-4 concurrency safety; month lookup.</td></tr>
+<tr><td><code>budget_items(budgetMonthId, categoryId)</code> unique</td><td>One plan row per category per month.</td></tr>
+<tr><td><code>budget_items(categoryId)</code></td><td>Delete-guard counting.</td></tr></tbody></table></div>
+<h3 id="84-key-queries">8.4 Key queries<a class="anchor" href="#84-key-queries" aria-label="Copy link to this section">#</a></h3>
+<p>Per-category spend for a month, pushed into SQL rather than aggregated in memory — this is the fix for the reference code review&#39;s &quot;reports load everything into memory&quot; finding:</p>
+<div class="codeblock"><div class="codeblock__bar"><span>sql</span><button class="copybtn" type="button">Copy</button></div><pre><code>SELECT categoryId, SUM(amountMinor) AS spentMinor
+FROM transactions
+WHERE type = 'EXPENSE'
+  AND dateEpochDay &gt;= :startEpochDay
+  AND dateEpochDay &lt;  :endEpochDay
+GROUP BY categoryId;</code></pre></div><p>Month income and expense totals in one pass:</p>
+<div class="codeblock"><div class="codeblock__bar"><span>sql</span><button class="copybtn" type="button">Copy</button></div><pre><code>SELECT type, SUM(amountMinor) AS totalMinor
+FROM transactions
+WHERE dateEpochDay &gt;= :startEpochDay
+  AND dateEpochDay &lt;  :endEpochDay
+GROUP BY type;</code></pre></div><p>Category delete guard:</p>
+<div class="codeblock"><div class="codeblock__bar"><span>sql</span><button class="copybtn" type="button">Copy</button></div><pre><code>SELECT (SELECT COUNT(*) FROM transactions  WHERE categoryId = :id)
+     + (SELECT COUNT(*) FROM budget_items  WHERE categoryId = :id) AS usageCount;</code></pre></div><h3 id="85-identifiers-and-migrations">8.5 Identifiers and migrations<a class="anchor" href="#85-identifiers-and-migrations" aria-label="Copy link to this section">#</a></h3>
+<ul>
+<li><strong>IDs</strong> are <code>UUID.randomUUID().toString()</code>, generated in the data layer. The reference app uses cuid; both are opaque strings, so imported cuid values remain valid.</li>
+<li><strong>Schema version</strong> starts at <code>1</code>. Room&#39;s <code>exportSchema = true</code> writes JSON to <code>app/schemas/</code>, which is committed to source control.</li>
+<li><strong>Migrations</strong> are always explicit <code>Migration</code> objects. <code>fallbackToDestructiveMigration</code> is <strong>never</strong> enabled — with no server copy, destroying user data on upgrade is unacceptable.</li>
+<li>Every migration ships with a <code>MigrationTestHelper</code> test that seeds the old schema, migrates, and asserts the data survived.</li>
+</ul>
+<hr>
+<h2 id="9-internal-contracts">9. Internal contracts<a class="anchor" href="#9-internal-contracts" aria-label="Copy link to this section">#</a></h2>
+<p>There is no HTTP API. The equivalent contract is the domain layer&#39;s use-case surface, which is what ViewModels call and what tests target.</p>
+<h3 id="91-domain-models">9.1 Domain models<a class="anchor" href="#91-domain-models" aria-label="Copy link to this section">#</a></h3>
+<div class="codeblock"><div class="codeblock__bar"><span>kotlin</span><button class="copybtn" type="button">Copy</button></div><pre><code>enum class CategoryType { INCOME, EXPENSE }
+
+data class Category(
+    val id: String,
+    val name: String,
+    val type: CategoryType,
+    val isSeed: Boolean,
+)
+
+data class Transaction(
+    val id: String,
+    val amountMinor: Long,
+    val type: CategoryType,
+    val date: LocalDate,
+    val note: String?,
+    val categoryId: String,
+    val categoryName: String,
+)
+
+data class BudgetItemView(
+    val categoryId: String,
+    val categoryName: String,
+    val plannedMinor: Long,
+    val spentMinor: Long,
+    val remainingMinor: Long,     // plannedMinor - spentMinor, may be negative
+)
+
+data class BudgetSummary(
+    val totalPlannedMinor: Long,
+    val totalSpentMinor: Long,
+    val totalRawRemainingMinor: Long,
+    val totalOverspentMinor: Long,
+    val totalUnusedMinor: Long,
+    val carryoverPoolMinor: Long,
+    val carryoverUsedMinor: Long,
+    val carryoverRemainingMinor: Long,
+    val effectiveDeficitMinor: Long,
+)
+
+data class BudgetMonthView(
+    val yearMonth: YearMonth,
+    val isClosed: Boolean,
+    val summary: BudgetSummary,
+    val items: List&lt;BudgetItemView&gt;,   // all EXPENSE categories, sorted by name
+)
+
+data class MonthlyReportRow(
+    val yearMonth: YearMonth,
+    val incomeMinor: Long,
+    val expenseMinor: Long,
+    val netMinor: Long,
+    val totalPlannedMinor: Long,
+    val totalSpentMinor: Long,
+    val effectiveDeficitMinor: Long,
+)
+
+data class CategoryReportRow(
+    val categoryId: String,
+    val categoryName: String,
+    val plannedMinor: Long,
+    val spentMinor: Long,
+)
+
+data class MonthlyReport(
+    val months: List&lt;MonthlyReportRow&gt;,
+    val categoryTotals: List&lt;CategoryReportRow&gt;,   // sorted by spentMinor desc
+)</code></pre></div><p>These mirror the reference app&#39;s <code>shared/src/index.ts</code> DTOs one-for-one, with <code>Long</code> replacing <code>number</code> and <code>LocalDate</code>/<code>YearMonth</code> replacing ISO strings.</p>
+<h3 id="92-errors">9.2 Errors<a class="anchor" href="#92-errors" aria-label="Copy link to this section">#</a></h3>
+<p>Domain failures are a sealed hierarchy, not exceptions with string messages. Each maps to a specific <code>strings.xml</code> entry, replacing the reference app&#39;s HTTP status plus error-code pairs.</p>
+<div class="codeblock"><div class="codeblock__bar"><span>kotlin</span><button class="copybtn" type="button">Copy</button></div><pre><code>sealed interface DomainError {
+    data class Validation(val field: String, val reason: String) : DomainError
+    data object CategoryNotFound            : DomainError
+    data object TransactionNotFound         : DomainError
+    data object DuplicateCategory           : DomainError
+    data object CategoryInUse               : DomainError
+    data object InvalidBudgetCategory       : DomainError
+    data object InvalidMonthRange           : DomainError
+    data object MonthRangeTooLarge          : DomainError
+    data object InvalidBackupFile           : DomainError
+    data object UnsupportedBackupVersion    : DomainError
+    data class  Unexpected(val cause: Throwable) : DomainError
+}
+
+sealed interface Result&lt;out T&gt; {
+    data class Success&lt;T&gt;(val value: T) : Result&lt;T&gt;
+    data class Failure(val error: DomainError) : Result&lt;Nothing&gt;
+}</code></pre></div><p>Raw SQLite exceptions never cross the repository boundary. This is the Android equivalent of the reference review&#39;s &quot;stop leaking Prisma errors to the client&quot; finding.</p>
+<h3 id="93-use-cases">9.3 Use cases<a class="anchor" href="#93-use-cases" aria-label="Copy link to this section">#</a></h3>
+<div class="codeblock"><div class="codeblock__bar"><span>kotlin</span><button class="copybtn" type="button">Copy</button></div><pre><code>// Categories
+class ObserveCategories   { operator fun invoke(): Flow&lt;List&lt;Category&gt;&gt; }
+class CreateCategory      { suspend operator fun invoke(name: String, type: CategoryType): Result&lt;Category&gt; }
+class UpdateCategory      { suspend operator fun invoke(id: String, name: String?, type: CategoryType?): Result&lt;Category&gt; }
+class DeleteCategory      { suspend operator fun invoke(id: String): Result&lt;Unit&gt; }
+
+// Transactions
+class ObserveTransactions { operator fun invoke(yearMonth: YearMonth?): Flow&lt;PagingData&lt;Transaction&gt;&gt; }
+class CreateTransaction   { suspend operator fun invoke(input: TransactionInput): Result&lt;Transaction&gt; }
+class UpdateTransaction   { suspend operator fun invoke(id: String, patch: TransactionPatch): Result&lt;Transaction&gt; }
+class DeleteTransaction   { suspend operator fun invoke(id: String): Result&lt;Unit&gt; }
+
+// Budgets
+class ObserveBudgetMonth  { operator fun invoke(yearMonth: YearMonth): Flow&lt;BudgetMonthView&gt; }
+class SaveBudgetPlan      { suspend operator fun invoke(yearMonth: YearMonth, items: List&lt;PlannedItem&gt;): Result&lt;BudgetMonthView&gt; }
+class CloseBudgetMonth    { suspend operator fun invoke(yearMonth: YearMonth): Result&lt;CloseMonthResult&gt; }
+
+// Reports
+class GenerateMonthlyReport { suspend operator fun invoke(from: YearMonth, to: YearMonth): Result&lt;MonthlyReport&gt; }
+
+// Backup
+class ExportBackup { suspend operator fun invoke(target: Uri, passphrase: String?): Result&lt;Unit&gt; }
+class ImportBackup { suspend operator fun invoke(source: Uri, mode: ImportMode, passphrase: String?): Result&lt;ImportSummary&gt; }
+class EraseAllData { suspend operator fun invoke(): Result&lt;Unit&gt; }</code></pre></div><p><code>ObserveBudgetMonth</code> returns a <code>Flow</code> so the budget screen refreshes automatically when a transaction is added elsewhere — the reactive replacement for the reference app&#39;s manual re-fetch after every mutation.</p>
+<h3 id="94-budgetmath--the-pure-core">9.4 <code>BudgetMath</code> — the pure core<a class="anchor" href="#94-budgetmath--the-pure-core" aria-label="Copy link to this section">#</a></h3>
+<p>This object has no dependencies on Android, Room, or coroutines, so it is testable with plain JUnit. It is the single place the arithmetic from <a href="#56-budget-arithmetic--the-core-of-the-product">§5.6</a> lives.</p>
+<div class="codeblock"><div class="codeblock__bar"><span>kotlin</span><button class="copybtn" type="button">Copy</button></div><pre><code>object BudgetMath {
+
+    data class PoolUsage(
+        val carryoverUsedMinor: Long,
+        val carryoverRemainingMinor: Long,
+        val effectiveDeficitMinor: Long,
+    )
+
+    fun computePoolUsage(totalOverspentMinor: Long, carryoverPoolMinor: Long): PoolUsage {
+        val used = minOf(carryoverPoolMinor, totalOverspentMinor)
+        return PoolUsage(
+            carryoverUsedMinor = used,
+            carryoverRemainingMinor = maxOf(0L, carryoverPoolMinor - used),
+            effectiveDeficitMinor = maxOf(0L, totalOverspentMinor - used),
+        )
+    }
+
+    fun summarize(
+        plannedByCategoryId: Map&lt;String, Long&gt;,
+        spentByCategoryId: Map&lt;String, Long&gt;,
+        carryoverPoolMinor: Long,
+    ): BudgetSummary { /* implements §5.6 exactly */ }
+
+    /** Pool inherited by the following month: FR-BM-4. */
+    fun nextMonthPool(summary: BudgetSummary): Long =
+        summary.totalUnusedMinor + summary.carryoverRemainingMinor
+}</code></pre></div><h3 id="95-backup-file-format">9.5 Backup file format<a class="anchor" href="#95-backup-file-format" aria-label="Copy link to this section">#</a></h3>
+<div class="codeblock"><div class="codeblock__bar"><span>json</span><button class="copybtn" type="button">Copy</button></div><pre><code>{
+  &quot;schemaVersion&quot;: 1,
+  &quot;appVersion&quot;: &quot;1.0.0&quot;,
+  &quot;exportedAt&quot;: &quot;2026-08-21T10:54:00+06:30&quot;,
+  &quot;currency&quot;: &quot;MMK&quot;,
+  &quot;encrypted&quot;: false,
+  &quot;data&quot;: {
+    &quot;categories&quot;: [
+      {
+        &quot;id&quot;: &quot;b3f1c0d2-4a5e-4d7b-9c11-2f8a6e0d1234&quot;,
+        &quot;name&quot;: &quot;Food&quot;,
+        &quot;type&quot;: &quot;EXPENSE&quot;,
+        &quot;isSeed&quot;: true,
+        &quot;createdAt&quot;: 1767225600000,
+        &quot;updatedAt&quot;: 1767225600000
+      }
+    ],
+    &quot;transactions&quot;: [
+      {
+        &quot;id&quot;: &quot;9d2a7e11-6b34-4c8f-a012-5e7c9b3d4456&quot;,
+        &quot;amountMinor&quot;: 65000,
+        &quot;type&quot;: &quot;EXPENSE&quot;,
+        &quot;date&quot;: &quot;2026-01-20&quot;,
+        &quot;note&quot;: &quot;Groceries&quot;,
+        &quot;categoryId&quot;: &quot;b3f1c0d2-4a5e-4d7b-9c11-2f8a6e0d1234&quot;,
+        &quot;createdAt&quot;: 1768867200000,
+        &quot;updatedAt&quot;: 1768867200000
+      }
+    ],
+    &quot;budgetMonths&quot;: [
+      {
+        &quot;id&quot;: &quot;1a4c8f90-2d55-4e63-b7a8-0c1e2f3a4567&quot;,
+        &quot;yearMonth&quot;: &quot;2026-01&quot;,
+        &quot;carryoverPoolMinor&quot;: 0,
+        &quot;closedAt&quot;: 1769817600000,
+        &quot;createdAt&quot;: 1767225600000,
+        &quot;updatedAt&quot;: 1769817600000
+      }
+    ],
+    &quot;budgetItems&quot;: [
+      {
+        &quot;id&quot;: &quot;7c5b2e83-9f01-4a26-8d4e-3b6a1c9f7788&quot;,
+        &quot;budgetMonthId&quot;: &quot;1a4c8f90-2d55-4e63-b7a8-0c1e2f3a4567&quot;,
+        &quot;categoryId&quot;: &quot;b3f1c0d2-4a5e-4d7b-9c11-2f8a6e0d1234&quot;,
+        &quot;plannedMinor&quot;: 100000,
+        &quot;createdAt&quot;: 1767225600000,
+        &quot;updatedAt&quot;: 1767225600000
+      }
+    ]
+  }
+}</code></pre></div><p>Encrypted envelope:</p>
+<div class="codeblock"><div class="codeblock__bar"><span>json</span><button class="copybtn" type="button">Copy</button></div><pre><code>{
+  &quot;schemaVersion&quot;: 1,
+  &quot;encrypted&quot;: true,
+  &quot;kdf&quot;: { &quot;algorithm&quot;: &quot;PBKDF2WithHmacSHA256&quot;, &quot;iterations&quot;: 120000, &quot;saltBase64&quot;: &quot;…&quot; },
+  &quot;cipher&quot;: { &quot;algorithm&quot;: &quot;AES/GCM/NoPadding&quot;, &quot;ivBase64&quot;: &quot;…&quot;, &quot;tagBits&quot;: 128 },
+  &quot;payloadBase64&quot;: &quot;…&quot;
+}</code></pre></div><p>Notes for the implementer:</p>
+<ul>
+<li><code>date</code> is a plain <code>YYYY-MM-DD</code> string, not a timestamp, matching ADR-006. Importing a legacy ISO-8601 timestamp from the web app takes its <strong>local</strong> calendar date.</li>
+<li><code>amountMinor</code> and <code>plannedMinor</code> are whole kyat per FR-M-1.</li>
+<li>Timestamps are epoch milliseconds.</li>
+<li>Unknown fields are ignored on import so newer minor versions degrade gracefully; an unknown <strong>major</strong> <code>schemaVersion</code> is rejected per FR-X-7.</li>
+</ul>
+<hr>
+<h2 id="10-ui-and-user-flows">10. UI and user flows<a class="anchor" href="#10-ui-and-user-flows" aria-label="Copy link to this section">#</a></h2>
+<h3 id="101-navigation">10.1 Navigation<a class="anchor" href="#101-navigation" aria-label="Copy link to this section">#</a></h3>
+<p>Single activity, bottom navigation bar with five destinations matching the reference app, plus Settings reached from the top app bar.</p>
+<figure class="diagram"><div class="diagram__canvas" id="diagram-canvas-2"><p class="diagram__pending">Rendering diagram…</p></div><p class="diagram__note">Diagram rendering needs the Mermaid library, which could not be loaded. The diagram source is shown below. Run <code>npm run serve:spec</code> and open the page over <code>http://localhost</code> to render it visually.</p><details class="diagram__source"><summary>Diagram source</summary><div class="codeblock"><div class="codeblock__bar"><span>mermaid</span><button class="copybtn" type="button">Copy</button></div><pre><code>graph LR
+    LAUNCH([Launch]) --&gt; LOCKED{Lock enabled?}
+    LOCKED -- No --&gt; DASH
+    LOCKED -- Yes --&gt; UNLOCK[Unlock screen&lt;br/&gt;biometric or PIN]
+    UNLOCK -- success --&gt; DASH
+
+    DASH[Dashboard] &lt;--&gt; TXN[Transactions]
+    TXN &lt;--&gt; CAT[Categories]
+    CAT &lt;--&gt; BUD[Budgets]
+    BUD &lt;--&gt; REP[Reports]
+
+    DASH --&gt; SET[Settings]
+    SET --&gt; EXPORT[Export backup]
+    SET --&gt; IMPORT[Import backup]
+    SET --&gt; LOCKCFG[Lock settings]
+    SET --&gt; ERASE[Erase all data]
+
+    DASH -. FAB .-&gt; TXNADD[Add transaction sheet]
+    TXN -. FAB .-&gt; TXNADD</code></pre></div></details></figure>
+<h3 id="102-screens">10.2 Screens<a class="anchor" href="#102-screens" aria-label="Copy link to this section">#</a></h3>
+<h4 id="dashboard--uidashboard">Dashboard — <code>ui/dashboard</code><a class="anchor" href="#dashboard--uidashboard" aria-label="Copy link to this section">#</a></h4>
+<p>The default destination, ported from the reference app&#39;s mobile command center.</p>
+<ul>
+<li>Month selector in the top app bar, defaulting to the current month.</li>
+<li><strong>Hero card:</strong> &quot;Month remaining&quot; (FR-D-1) as the dominant figure, health label (FR-D-2) top-right, progress bar with &quot;N% of planned budget used&quot; (FR-D-4).</li>
+<li><strong>Two stat cards:</strong> Planned and Spent.</li>
+<li><strong>Two quick actions:</strong> &quot;+ Transaction&quot; and &quot;Edit Budget&quot;.</li>
+<li><strong>Needs attention:</strong> up to 3 category rows (FR-D-5), each showing a circular initial avatar, name, &quot;N% used this month&quot;, and remaining amount in compact form, red when negative. Empty state: <em>&quot;No category needs attention.&quot;</em></li>
+<li><strong>Recent transactions:</strong> 3 rows (FR-D-6) showing initial avatar, category name, date and note, and compact amount. Empty state: <em>&quot;No transactions for this month yet.&quot;</em></li>
+<li><strong>FAB:</strong> opens the add-transaction sheet.</li>
+<li>On tablets and in landscape, an expanded layout additionally shows the full per-category budget table and income/expense/net cards, matching the reference desktop view.</li>
+</ul>
+<h4 id="transactions--uitransactions">Transactions — <code>ui/transactions</code><a class="anchor" href="#transactions--uitransactions" aria-label="Copy link to this section">#</a></h4>
+<ul>
+<li>Month filter chip in the app bar.</li>
+<li>Paged list grouped by date, each row showing category, note, type indicator, and amount, with expenses in red.</li>
+<li>Row tap opens the edit sheet; swipe or overflow offers Delete with confirmation.</li>
+<li>Add/edit bottom sheet fields: Amount (numeric, minimum 1), Category (searchable picker showing name and type), Date (Material date picker, defaults to today), Note (optional, max 200). The submit button is disabled until the form is valid, and inline errors appear under offending fields.</li>
+<li>Empty state: <em>&quot;No transactions for this month yet.&quot;</em></li>
+</ul>
+<h4 id="categories--uicategories">Categories — <code>ui/categories</code><a class="anchor" href="#categories--uicategories" aria-label="Copy link to this section">#</a></h4>
+<ul>
+<li>Two sections, Expense then Income, matching FR-C-5 ordering.</li>
+<li>Each row shows name, type chip, and a &quot;Seed&quot; or &quot;Custom&quot; badge.</li>
+<li>Add via FAB; edit via row tap; delete via overflow with confirmation.</li>
+<li>Attempting to delete an in-use category shows a non-dismissible error dialog explaining the reason (FR-C-7).</li>
+</ul>
+<h4 id="budgets--uibudgets">Budgets — <code>ui/budgets</code><a class="anchor" href="#budgets--uibudgets" aria-label="Copy link to this section">#</a></h4>
+<ul>
+<li>Month selector plus &quot;Close Month&quot; and &quot;Save Plan&quot; actions.</li>
+<li>Four summary cards: Current Planned, Draft Planned, Carryover Pool, Pool Remaining.</li>
+<li>One editable row per expense category: name, numeric planned input, spent amount, and live-computed remaining that recalculates from the <strong>draft</strong> value as the user types, red when negative. <span class="badge-parity">parity</span></li>
+<li>Unsaved changes are tracked; navigating away prompts to discard.</li>
+<li>&quot;Close Month&quot; opens a confirmation explaining that unused budget rolls into next month&#39;s pool (FR-B-9).</li>
+<li>A &quot;Closed&quot; badge appears when <code>closedAt</code> is set.</li>
+</ul>
+<h4 id="reports--uireports">Reports — <code>ui/reports</code><a class="anchor" href="#reports--uireports" aria-label="Copy link to this section">#</a></h4>
+<ul>
+<li>From/To month pickers and a &quot;Run Report&quot; button; results render only after an explicit run. <span class="badge-parity">parity</span></li>
+<li>Two <code>BudgetVsActualChart</code> components — by month, then by category — each with paired Budget/Actual bars, a legend, over-budget bars tinted red, horizontal scrolling when items exceed the viewport, and compact axis labels (FR-D-7). Empty state: <em>&quot;No budget or transaction data for this range yet.&quot;</em></li>
+<li>Monthly summary table: Month, Income, Expense, Net, Planned, Spent, Deficit, with deficit in red when positive.</li>
+<li>Category totals table: Category, Planned, Spent, Variance, with negative variance in red.</li>
+<li>Tables scroll horizontally on narrow screens.</li>
+</ul>
+<h4 id="settings--uisettings">Settings — <code>ui/settings</code><a class="anchor" href="#settings--uisettings" aria-label="Copy link to this section">#</a></h4>
+<ul>
+<li><strong>Security:</strong> enable/disable app lock, change PIN, toggle biometric unlock.</li>
+<li><strong>Appearance:</strong> System / Light / Dark.</li>
+<li><strong>Data:</strong> Export backup (with optional passphrase), Import backup (Replace or Merge), Erase all data.</li>
+<li><strong>About:</strong> app version, database schema version, and an explicit statement that the app stores all data on the device and makes no network connections.</li>
+</ul>
+<h3 id="103-ui-state-contract">10.3 UI state contract<a class="anchor" href="#103-ui-state-contract" aria-label="Copy link to this section">#</a></h3>
+<p>Every screen exposes exactly one immutable state object from its ViewModel:</p>
+<div class="codeblock"><div class="codeblock__bar"><span>kotlin</span><button class="copybtn" type="button">Copy</button></div><pre><code>data class DashboardUiState(
+    val yearMonth: YearMonth,
+    val isLoading: Boolean = true,
+    val budget: BudgetMonthView? = null,
+    val attentionItems: List&lt;BudgetItemView&gt; = emptyList(),
+    val recentTransactions: List&lt;Transaction&gt; = emptyList(),
+    val errorMessage: UiText? = null,
+)</code></pre></div><p>Rules that apply to every screen:</p>
+<ul>
+<li><strong>Loading</strong> — skeleton placeholders, never a blank screen or a bare spinner over content.</li>
+<li><strong>Empty</strong> — an illustration, an explanatory line, and a primary action where one makes sense.</li>
+<li><strong>Error</strong> — an inline card with the message and a Retry button. Errors never crash the screen.</li>
+<li><strong>Success</strong> — content.</li>
+</ul>
+<p>One-off events (snackbars, navigation) are delivered through a <code>Channel</code>, not held in state, so they do not replay on rotation.</p>
+<h3 id="104-design-system">10.4 Design system<a class="anchor" href="#104-design-system" aria-label="Copy link to this section">#</a></h3>
+<p><strong>Chosen direction (2026-08-21): Option C — Dark Command Center.</strong> Light and system themes still ship (NFR-10); dark is the default and the visual source of truth.</p>
+<ul>
+<li>Material 3. Default dark surfaces: background <code>#0E1311</code>, elevated <code>#141B18</code>, accent mint <code>#35D6AB</code>. Dynamic colour on Android 12+ may tint the accent, but must not replace the semantic expense/income/warning colours.</li>
+<li>Semantic colours: <code>expense</code> rose, <code>income</code>/positive mint, <code>warning</code> amber for the Watch health state, <code>action</code> rose for Effective Deficit / health Action.</li>
+<li>Density: compact 12 dp vertical rhythm, tabular figures for money, circular initial avatars on list rows.</li>
+<li>Dashboard hero: remaining amount as the dominant figure, mint progress ring or bar (FR-D-4), health chip top-right.</li>
+<li>Primary actions: mint filled buttons and a mint FAB on Dashboard and Transactions. Budgets, Reports, Categories, and Settings do not use a FAB.</li>
+<li>Navigation: 5-item dark bottom bar (Home, Txns, Cat, Budget, Report) plus Settings from the top app bar.</li>
+<li>Typography: Material 3 defaults, with a display style for hero money figures.</li>
+<li>Money is always rendered through a shared <code>MoneyText</code> composable so formatting cannot drift between screens.</li>
+</ul>
+<p>Mockups in <code>assets/option-c-*.png</code> set look-and-feel only. Fields, copy, and behaviour follow this specification, not extra controls the mockups invented (search on Transactions, payment method, profile/notifications rows, donut charts).</p>
+<h3 id="105-rollover-flow">10.5 Rollover flow<a class="anchor" href="#105-rollover-flow" aria-label="Copy link to this section">#</a></h3>
+<figure class="diagram"><div class="diagram__canvas" id="diagram-canvas-3"><p class="diagram__pending">Rendering diagram…</p></div><p class="diagram__note">Diagram rendering needs the Mermaid library, which could not be loaded. The diagram source is shown below. Run <code>npm run serve:spec</code> and open the page over <code>http://localhost</code> to render it visually.</p><details class="diagram__source"><summary>Diagram source</summary><div class="codeblock"><div class="codeblock__bar"><span>mermaid</span><button class="copybtn" type="button">Copy</button></div><pre><code>sequenceDiagram
+    actor U as User
+    participant UI as Budgets screen
+    participant UC as CloseBudgetMonth
+    participant R as BudgetRepository
+    participant M as BudgetMath
+    participant DB as Room
+
+    U-&gt;&gt;UI: Tap &quot;Close Month&quot; (2026-01)
+    UI-&gt;&gt;U: Confirm dialog
+    U-&gt;&gt;UI: Confirm
+    UI-&gt;&gt;UC: invoke(2026-01)
+    UC-&gt;&gt;R: closeMonth(2026-01)
+
+    rect rgba(47, 122, 68, 0.14)
+    note over R,DB: Single database transaction
+    R-&gt;&gt;DB: UPDATE budget_months SET closedAt = now WHERE yearMonth = '2026-01'
+    R-&gt;&gt;DB: SELECT budget items + grouped spend for 2026-01
+    R-&gt;&gt;M: summarize(planned, spent, pool)
+    M--&gt;&gt;R: BudgetSummary
+    R-&gt;&gt;M: nextMonthPool(summary)
+    M--&gt;&gt;R: totalUnused + carryoverRemaining
+    R-&gt;&gt;DB: INSERT budget_months (2026-02, carryoverPoolMinor = pool)
+    R-&gt;&gt;DB: INSERT budget_items copied from 2026-01
+    end
+
+    R--&gt;&gt;UC: CloseMonthResult(closed = 2026-01, next = 2026-02)
+    UC--&gt;&gt;UI: Success
+    UI-&gt;&gt;U: Snackbar &quot;January closed. 35,000 MMK rolled into February.&quot;</code></pre></div></details></figure>
+<p>Worked example, taken directly from the reference test suite:</p>
+<ol>
+<li>January plans 100,000 for Food and spends 65,000. Unused = 35,000.</li>
+<li>Closing January materializes February with <code>carryoverPoolMinor = 35,000</code>, inheriting the 100,000 Food plan.</li>
+<li>The user lowers February&#39;s Food plan to 30,000 and spends 50,000. Overspend = 20,000.</li>
+<li>The pool absorbs it: <code>carryoverUsed = 20,000</code>, <code>carryoverRemaining = 15,000</code>, <code>effectiveDeficit = 0</code>.</li>
+<li>The dashboard shows health <code>Good</code> because <code>effectiveDeficit</code> is zero, with the message noting the pool covered the overspend.</li>
+</ol>
+<hr>
+<h2 id="11-security-considerations">11. Security considerations<a class="anchor" href="#11-security-considerations" aria-label="Copy link to this section">#</a></h2>
+<h3 id="111-threat-model">11.1 Threat model<a class="anchor" href="#111-threat-model" aria-label="Copy link to this section">#</a></h3>
+<p>The realistic adversary is <strong>someone with physical access to an unlocked phone</strong>, not a remote attacker. Removing the server eliminated the entire remote attack surface: there is no login endpoint to brute-force, no token to steal, no CORS policy, no TLS configuration, and no shared database in which another user&#39;s rows could leak. Every finding in the reference code review relating to rate limiting, JWT secrets, <code>localStorage</code> token theft, and CSRF is <strong>structurally not applicable</strong> here.</p>
+<p>What remains:</p>
+<div class="table-scroll"><table><thead><tr><th>Threat</th><th>Mitigation</th></tr></thead><tbody><tr><td>Casual snooping on an unlocked device</td><td>Optional PIN/biometric lock (FR-L-1 – FR-L-8); <code>FLAG_SECURE</code> when enabled.</td></tr>
+<tr><td>Another app reading the database</td><td>Room database lives in app-private internal storage, isolated by the Android sandbox. No content provider, no exported components.</td></tr>
+<tr><td>Data extraction via ADB backup or cloud backup</td><td><code>android:allowBackup=&quot;false&quot;</code> and <code>dataExtractionRules</code> excluding the database. The user chose manual export over Android Auto Backup, so no copy leaves the device implicitly.</td></tr>
+<tr><td>Physical extraction from a rooted or forensically imaged device</td><td>Out of scope for v1 with plaintext Room; see <a href="#17-open-questions">Open Questions</a> on SQLCipher. Encrypted export (FR-X-4) protects the backup artifact.</td></tr>
+<tr><td>Backup file leaking from shared storage</td><td>Optional AES-256-GCM passphrase encryption (FR-X-4); the user chooses the destination via SAF; the app writes nothing to shared storage on its own.</td></tr>
+<tr><td>Malicious or corrupt import file</td><td>Full validation before any write, atomic transaction, strict typing, no reflection-based deserialization, size cap of 50 MB (FR-X-6).</td></tr>
+<tr><td>Sensitive data in logs</td><td>No logging of amounts, notes, or category names in release builds. Logging is stripped by R8 in release.</td></tr>
+<tr><td>Sensitive data in crash traces</td><td>No crash-reporting SDK. Domain errors carry codes, not user content.</td></tr></tbody></table></div>
+<h3 id="112-concrete-requirements">11.2 Concrete requirements<a class="anchor" href="#112-concrete-requirements" aria-label="Copy link to this section">#</a></h3>
+<ul>
+<li><span class="req-id">SEC-1</span> — The manifest declares <strong>no permissions</strong> other than <code>USE_BIOMETRIC</code>. Notably absent: <code>INTERNET</code>, <code>READ_EXTERNAL_STORAGE</code>, <code>WRITE_EXTERNAL_STORAGE</code>.</li>
+<li><span class="req-id">SEC-2</span> — <code>android:allowBackup=&quot;false&quot;</code>, <code>android:dataExtractionRules</code> excludes the database and encrypted preferences.</li>
+<li><span class="req-id">SEC-3</span> — No activity, service, receiver, or provider is exported except the launcher activity.</li>
+<li><span class="req-id">SEC-4</span> — The PIN is stored only as a PBKDF2-HMAC-SHA256 hash with a per-install random salt in <code>EncryptedSharedPreferences</code>, whose master key is held in the Android Keystore.</li>
+<li><span class="req-id">SEC-5</span> — PIN comparison uses a constant-time equality check.</li>
+<li><span class="req-id">SEC-6</span> — Backup encryption uses AES-256-GCM with a fresh random 12-byte IV per export. IVs are never reused.</li>
+<li><span class="req-id">SEC-7</span> — Passphrases and derived key material are held in <code>CharArray</code>/<code>ByteArray</code> and zeroed after use, never in <code>String</code>.</li>
+<li><span class="req-id">SEC-8</span> — Release builds enable R8 with minification, resource shrinking, and log stripping.</li>
+<li><span class="req-id">SEC-9</span> — File access is exclusively through SAF <code>Uri</code> values with transient permission grants. The app never persists a <code>Uri</code> permission.</li>
+<li><span class="req-id">SEC-10</span> — StrictMode in debug builds detects disk and network access on the main thread; the network detector doubles as a regression guard against accidentally introducing a network dependency.</li>
+<li><span class="req-id">SEC-11</span> — The imported file is parsed with <code>kotlinx.serialization</code> configured with <code>ignoreUnknownKeys = true</code> and <code>isLenient = false</code>, so type confusion is rejected rather than coerced.</li>
+</ul>
+<hr>
+<h2 id="12-testing-strategy">12. Testing strategy<a class="anchor" href="#12-testing-strategy" aria-label="Copy link to this section">#</a></h2>
+<p>Coverage is concentrated where a defect costs the user money.</p>
+<h3 id="121-layers">12.1 Layers<a class="anchor" href="#121-layers" aria-label="Copy link to this section">#</a></h3>
+<p><strong>Domain unit tests (JUnit5, no Android)</strong> — highest priority, 90% line coverage required.</p>
+<p><code>BudgetMathTest</code> must include, at minimum, these cases ported verbatim from the reference suite:</p>
+<div class="codeblock"><div class="codeblock__bar"><span>kotlin</span><button class="copybtn" type="button">Copy</button></div><pre><code>// From server/tests/budget-math.test.ts
+computePoolUsage(overspent = 1200, pool = 500) shouldBe
+    PoolUsage(used = 500, remaining = 0, effectiveDeficit = 700)
+
+computePoolUsage(overspent = 400, pool = 900) shouldBe
+    PoolUsage(used = 400, remaining = 500, effectiveDeficit = 0)</code></pre></div><p>Plus, for <code>summarize</code>: empty budget; single category exactly on plan; overspend with no pool; overspend fully covered by pool; overspend partially covered; mixed overspend and underspend in the same month (asserting FR-BM-2, that <code>totalRawRemainingMinor</code> can be positive while <code>totalOverspentMinor</code> is positive); spend in a category with no budget item (asserting FR-BM-1); and zero-planned categories.</p>
+<p><strong>Repository tests (Room in-memory, Robolectric)</strong> — the full rollover scenario from <a href="#105-rollover-flow">§10.5</a> asserting <code>carryoverPoolMinor == 35000</code> in February, then <code>totalOverspent == 20000</code>, <code>carryoverUsed == 20000</code>, <code>carryoverRemaining == 15000</code>, <code>effectiveDeficit == 0</code>. Also: <code>ensureBudgetMonth</code> idempotency under concurrent callers; the category delete guard; and atomic rollback of <code>SaveBudgetPlan</code> when one <code>categoryId</code> is invalid.</p>
+<p><strong>DAO tests (instrumented)</strong> — month-boundary correctness, including the last day of a month and a leap-year February; index usage verified with <code>EXPLAIN QUERY PLAN</code>.</p>
+<p><strong>Migration tests</strong> — one per schema version bump, using <code>MigrationTestHelper</code>.</p>
+<p><strong>Backup round-trip tests</strong> — export then import must reproduce byte-identical domain state, both plaintext and encrypted; malformed and truncated files must fail cleanly leaving data untouched.</p>
+<p><strong>ViewModel tests (Turbine)</strong> — state transitions across loading, success, empty, and error; the correct <code>DomainError</code> surfacing the correct message.</p>
+<p><strong>Compose UI tests</strong> — add a transaction end to end; delete confirmation appears and cancelling preserves the row; the budget draft remaining value recalculates as the user types; lock screen blocks content until unlocked.</p>
+<p><strong>Manifest assertion test</strong> — fails the build if <code>android.permission.INTERNET</code> appears in the merged manifest.</p>
+<h3 id="122-cross-implementation-parity">12.2 Cross-implementation parity<a class="anchor" href="#122-cross-implementation-parity" aria-label="Copy link to this section">#</a></h3>
+<p>Because the arithmetic must match the web app exactly, parity is verified against fixtures rather than by inspection. A shared JSON fixture file, <code>parity-fixtures.json</code>, holds inputs and expected <code>BudgetSummary</code> outputs and is consumed by a parameterized Kotlin test. The same fixture can be run against the reference TypeScript implementation to confirm agreement.</p>
+<h3 id="123-definition-of-done-for-any-task">12.3 Definition of done for any task<a class="anchor" href="#123-definition-of-done-for-any-task" aria-label="Copy link to this section">#</a></h3>
+<p>A task is complete only when the code compiles, <code>./gradlew test</code> and <code>./gradlew lint</code> pass, new logic has tests, the acceptance criteria in the task are demonstrably met, and no new lint or deprecation warnings are introduced.</p>
+<hr>
+<h2 id="13-ai-workflow">13. AI workflow<a class="anchor" href="#13-ai-workflow" aria-label="Copy link to this section">#</a></h2>
+<p><strong>The product has no AI features.</strong> There is no speech-to-text, no LLM, no summarization, and no inference of any kind — consistent with the no-network constraint in NFR-1. This section instead describes how AI coding agents should build the app.</p>
+<h3 id="131-build-order-for-an-agent">13.1 Build order for an agent<a class="anchor" href="#131-build-order-for-an-agent" aria-label="Copy link to this section">#</a></h3>
+<p>Work through <a href="#15-development-tasks">§15</a> in order. The dependency graph is deliberately linear at the start so each task compiles and tests green before the next begins.</p>
+<h3 id="132-rules-for-agents-working-in-this-repository">13.2 Rules for agents working in this repository<a class="anchor" href="#132-rules-for-agents-working-in-this-repository" aria-label="Copy link to this section">#</a></h3>
+<ol>
+<li><strong>Never alter a formula marked [parity]</strong> without an explicit instruction. These values are money.</li>
+<li><strong>Never enable <code>fallbackToDestructiveMigration</code>.</strong> There is no server backup; a destructive migration is permanent data loss.</li>
+<li><strong>Never add a networking dependency.</strong> Retrofit, OkHttp, Ktor client, Firebase, and analytics SDKs are all prohibited by NFR-1 and SEC-1.</li>
+<li><strong>Never represent money as <code>Float</code> or <code>Double</code>.</strong></li>
+<li><strong>Keep the domain layer free of Android imports.</strong> If a domain file needs <code>android.*</code> or <code>androidx.*</code>, the design is wrong.</li>
+<li><strong>Write the test alongside the code</strong>, not in a later cleanup task.</li>
+<li><strong>Prefer adding to <code>BudgetMath</code></strong> over embedding arithmetic in a ViewModel or DAO.</li>
+<li>When a requirement is ambiguous, implement the reference app&#39;s observable behaviour and record the ambiguity in <a href="#17-open-questions">§17</a> rather than inventing a rule.</li>
+</ol>
+<hr>
+<h2 id="14-implementation-plan">14. Implementation plan<a class="anchor" href="#14-implementation-plan" aria-label="Copy link to this section">#</a></h2>
+<p>Seven phases. Each ends in a state that builds, tests green, and is manually demonstrable.</p>
+<figure class="diagram"><div class="diagram__canvas" id="diagram-canvas-4"><p class="diagram__pending">Rendering diagram…</p></div><p class="diagram__note">Diagram rendering needs the Mermaid library, which could not be loaded. The diagram source is shown below. Run <code>npm run serve:spec</code> and open the page over <code>http://localhost</code> to render it visually.</p><details class="diagram__source"><summary>Diagram source</summary><div class="codeblock"><div class="codeblock__bar"><span>mermaid</span><button class="copybtn" type="button">Copy</button></div><pre><code>gantt
+    title Implementation phases
+    dateFormat X
+    axisFormat %s
+    section Foundation
+    P1 Project scaffold        :p1, 0, 2
+    P2 Data layer              :p2, after p1, 3
+    section Core domain
+    P3 Budget engine           :p3, after p2, 3
+    section Features
+    P4 Transactions &amp; categories :p4, after p3, 3
+    P5 Budgets &amp; dashboard     :p5, after p4, 3
+    P6 Reports &amp; charts        :p6, after p5, 2
+    section Hardening
+    P7 Lock, backup, polish    :p7, after p6, 3</code></pre></div></details></figure>
+<p><strong>Phase 1 — Project scaffold.</strong> Gradle KTS with a version catalog, Hilt, Compose, Material 3 theme in light and dark, single activity, bottom navigation with five empty destinations, StrictMode in debug, and the manifest permission assertion test. <em>Exit criterion: the app installs and navigates between five placeholder screens.</em></p>
+<p><strong>Phase 2 — Data layer.</strong> Room entities, DAOs, converters, database class with <code>exportSchema = true</code>, default-category seeding on first launch, DataStore settings, and repository implementations for categories and transactions. <em>Exit criterion: instrumented tests create, read, update, and delete categories and transactions; seeding is verified idempotent.</em></p>
+<p><strong>Phase 3 — Budget engine.</strong> <code>BudgetMath</code>, <code>ensureBudgetMonth</code> with its transactional guarantees, the month view assembly, plan replacement, and month closing — all behind repository interfaces, with no UI. <em>Exit criterion: the full rollover scenario from §10.5 passes, and every <code>BudgetMathTest</code> case in §12.1 is green.</em></p>
+<p><strong>Phase 4 — Transactions and categories UI.</strong> Both screens complete with add, edit, delete-with-confirmation, month filtering, paging, validation, and empty/error states. <em>Exit criterion: a user can record a month of real transactions entirely through the UI.</em></p>
+<p><strong>Phase 5 — Budgets and dashboard UI.</strong> The budget editor with live draft remaining and close-month, then the dashboard with hero card, stat cards, quick actions, needs-attention, and recent transactions. <em>Exit criterion: the §10.5 worked example is reproducible by hand in the running app, showing the same numbers.</em></p>
+<p><strong>Phase 6 — Reports and charts.</strong> The <code>BudgetVsActualChart</code> Compose component, both report tables, range validation, and the 24-month cap. <em>Exit criterion: a three-month report renders correct totals and both charts.</em></p>
+<p><strong>Phase 7 — Lock, backup, and polish.</strong> PIN and biometric lock, export and import with both modes and optional encryption, erase-all-data, Settings, accessibility pass, R8 configuration, and release build verification. <em>Exit criterion: export from a populated app, erase, import, and confirm the state matches exactly.</em></p>
+<hr>
+<h2 id="15-development-tasks">15. Development tasks<a class="anchor" href="#15-development-tasks" aria-label="Copy link to this section">#</a></h2>
+<p>Tasks are ordered by dependency. Each is small enough to complete and verify in one sitting.</p>
+<h3 id="phase-1--scaffold">Phase 1 — Scaffold<a class="anchor" href="#phase-1--scaffold" aria-label="Copy link to this section">#</a></h3>
+<p><span class="req-id">T-101</span> <span class="task-title">Create the Gradle project</span><br><span class="field-label">Files:</span> <code>settings.gradle.kts</code>, <code>build.gradle.kts</code>, <code>app/build.gradle.kts</code>, <code>gradle/libs.versions.toml</code>, <code>app/src/main/AndroidManifest.xml</code><br><span class="field-label">Dependencies:</span> none<br><span class="field-label">Acceptance:</span> <code>minSdk 26</code>, <code>targetSdk 36</code>, <code>compileSdk 36</code>, Kotlin 2.1+, Compose compiler plugin, application id <code>com.ypk.financetracker</code>. All dependency versions declared in the version catalog.<br><span class="field-label">Verify:</span> <code>./gradlew assembleDebug</code> succeeds.</p>
+<p><span class="req-id">T-102</span> <span class="task-title">Add Hilt and the Application class</span><br><span class="field-label">Files:</span> <code>FinanceTrackerApp.kt</code>, <code>MainActivity.kt</code>, <code>di/DispatcherModule.kt</code><br><span class="field-label">Dependencies:</span> T-101<br><span class="field-label">Acceptance:</span> <code>@HiltAndroidApp</code> and <code>@AndroidEntryPoint</code> in place; <code>DispatcherModule</code> provides qualified IO and Default dispatchers.<br><span class="field-label">Verify:</span> app launches; a smoke test injects a dispatcher.</p>
+<p><span class="req-id">T-103</span> <span class="task-title">Theme and design tokens</span><br><span class="field-label">Files:</span> <code>ui/theme/Color.kt</code>, <code>Type.kt</code>, <code>Theme.kt</code><br><span class="field-label">Dependencies:</span> T-101<br><span class="field-label">Acceptance:</span> light and dark schemes, dynamic colour on API 31+, semantic <code>expense</code>/<code>income</code>/<code>warning</code> colours exposed through a custom <code>LocalSemanticColors</code> composition local.<br><span class="field-label">Verify:</span> a preview renders both themes.</p>
+<p><span class="req-id">T-104</span> <span class="task-title">Navigation shell</span><br><span class="field-label">Files:</span> <code>ui/navigation/AppNavHost.kt</code>, <code>Destinations.kt</code>, <code>ui/component/AppScaffold.kt</code><br><span class="field-label">Dependencies:</span> T-102, T-103<br><span class="field-label">Acceptance:</span> five bottom-nav destinations with icons and labels matching the reference app; state preserved across tab switches; Settings reachable from the top app bar.<br><span class="field-label">Verify:</span> Compose UI test navigates to each destination and asserts its title.</p>
+<p><span class="req-id">T-105</span> <span class="task-title">Guardrails: StrictMode and the permission assertion</span><br><span class="field-label">Files:</span> <code>FinanceTrackerApp.kt</code>, <code>app/src/test/.../ManifestPermissionTest.kt</code><br><span class="field-label">Dependencies:</span> T-102<br><span class="field-label">Acceptance:</span> StrictMode enabled in debug with disk-read, disk-write, and network detection; the test parses the merged manifest and fails if <code>INTERNET</code> is present.<br><span class="field-label">Verify:</span> temporarily adding the permission makes <code>./gradlew test</code> fail.</p>
+<h3 id="phase-2--data-layer">Phase 2 — Data layer<a class="anchor" href="#phase-2--data-layer" aria-label="Copy link to this section">#</a></h3>
+<p><span class="req-id">T-201</span> <span class="task-title">Room entities and converters</span><br><span class="field-label">Files:</span> <code>data/local/entity/*.kt</code>, <code>data/local/converter/Converters.kt</code><br><span class="field-label">Dependencies:</span> T-101<br><span class="field-label">Acceptance:</span> four entities exactly as specified in §8.2, including every index and foreign key.<br><span class="field-label">Verify:</span> the project compiles and Room generates the schema JSON.</p>
+<p><span class="req-id">T-202</span> <span class="task-title">Database class and DI</span><br><span class="field-label">Files:</span> <code>data/local/FinanceDatabase.kt</code>, <code>di/DatabaseModule.kt</code>, <code>app/schemas/</code> committed<br><span class="field-label">Dependencies:</span> T-201, T-102<br><span class="field-label">Acceptance:</span> <code>version = 1</code>, <code>exportSchema = true</code>, foreign key enforcement on, <strong>no</strong> <code>fallbackToDestructiveMigration</code>.<br><span class="field-label">Verify:</span> an instrumented test opens the database and confirms the four tables exist.</p>
+<p><span class="req-id">T-203</span> <span class="task-title">DAOs</span><br><span class="field-label">Files:</span> <code>data/local/dao/CategoryDao.kt</code>, <code>TransactionDao.kt</code>, <code>BudgetMonthDao.kt</code>, <code>BudgetItemDao.kt</code><br><span class="field-label">Dependencies:</span> T-202<br><span class="field-label">Acceptance:</span> all queries from §8.4 implemented; list reads return <code>Flow</code>; ordering matches FR-C-5 and FR-T-3.<br><span class="field-label">Verify:</span> instrumented DAO tests cover each query including month boundaries and a leap-year February.</p>
+<p><span class="req-id">T-204</span> <span class="task-title">Category seeding</span><br><span class="field-label">Files:</span> <code>data/seed/DefaultCategories.kt</code>, <code>data/repository/CategoryRepositoryImpl.kt</code><br><span class="field-label">Dependencies:</span> T-203<br><span class="field-label">Acceptance:</span> the 11 categories from FR-C-1 with the exact names and types; seeding runs only when the table is empty.<br><span class="field-label">Verify:</span> a test runs seeding twice and asserts exactly 11 rows.</p>
+<p><span class="req-id">T-205</span> <span class="task-title">Category repository and use cases</span><br><span class="field-label">Files:</span> <code>domain/repository/CategoryRepository.kt</code>, <code>domain/usecase/category/*.kt</code>, <code>data/repository/CategoryRepositoryImpl.kt</code><br><span class="field-label">Dependencies:</span> T-204<br><span class="field-label">Acceptance:</span> FR-C-3 through FR-C-9 implemented; <code>DuplicateCategory</code> and <code>CategoryInUse</code> returned as <code>DomainError</code>, never as raw SQLite exceptions.<br><span class="field-label">Verify:</span> repository tests cover duplicate rejection, the delete guard, and the FR-C-9 type cascade.</p>
+<p><span class="req-id">T-206</span> <span class="task-title">Transaction repository and use cases</span><br><span class="field-label">Files:</span> <code>domain/repository/TransactionRepository.kt</code>, <code>domain/usecase/transaction/*.kt</code>, <code>data/repository/TransactionRepositoryImpl.kt</code><br><span class="field-label">Dependencies:</span> T-205<br><span class="field-label">Acceptance:</span> FR-T-1 through FR-T-8; <code>type</code> derived from the category on both create and update; paging via <code>PagingSource</code>.<br><span class="field-label">Verify:</span> tests confirm type derivation, <code>CategoryNotFound</code>, note trimming to <code>null</code>, and ordering.</p>
+<p><span class="req-id">T-207</span> <span class="task-title">Settings DataStore</span><br><span class="field-label">Files:</span> <code>data/prefs/SettingsDataStore.kt</code><br><span class="field-label">Dependencies:</span> T-102<br><span class="field-label">Acceptance:</span> theme mode, lock-enabled flag, and biometric-enabled flag exposed as <code>Flow</code> with suspend setters.<br><span class="field-label">Verify:</span> a test writes and reads each key.</p>
+<h3 id="phase-3--budget-engine">Phase 3 — Budget engine<a class="anchor" href="#phase-3--budget-engine" aria-label="Copy link to this section">#</a></h3>
+<p><strong>T-301 — <code>BudgetMath</code></strong><br><span class="field-label">Files:</span> <code>domain/budget/BudgetMath.kt</code>, <code>domain/model/BudgetSummary.kt</code><br><span class="field-label">Dependencies:</span> none beyond Kotlin<br><span class="field-label">Acceptance:</span> §5.6 implemented exactly; the object has no Android or Room imports.<br><span class="field-label">Verify:</span> <code>BudgetMathTest</code> covers every case listed in §12.1, including the two ported <code>computePoolUsage</code> assertions.</p>
+<p><strong>T-302 — <code>ensureBudgetMonth</code></strong><br><span class="field-label">Files:</span> <code>data/repository/BudgetRepositoryImpl.kt</code><br><span class="field-label">Dependencies:</span> T-203, T-301<br><span class="field-label">Acceptance:</span> FR-B-2, FR-B-3, FR-B-4 — runs in one transaction, copies the previous month&#39;s items, computes the inherited pool via <code>BudgetMath.nextMonthPool</code>, and is idempotent under concurrency.<br><span class="field-label">Verify:</span> a test launching 10 concurrent coroutines for the same month asserts exactly one row is created.</p>
+<p><span class="req-id">T-303</span> <span class="task-title">Budget month view</span><br><span class="field-label">Files:</span> <code>domain/usecase/budget/ObserveBudgetMonth.kt</code>, <code>BudgetRepositoryImpl.kt</code><br><span class="field-label">Dependencies:</span> T-302<br><span class="field-label">Acceptance:</span> returns every expense category including unbudgeted ones with <code>plannedMinor = 0</code>, sorted by name; spend aggregated in SQL, not in Kotlin; emits a new value when a relevant transaction changes.<br><span class="field-label">Verify:</span> a Turbine test adds a transaction and asserts the <code>Flow</code> re-emits with updated <code>spentMinor</code>.</p>
+<p><span class="req-id">T-304</span> <span class="task-title">Save budget plan</span><br><span class="field-label">Files:</span> <code>domain/usecase/budget/SaveBudgetPlan.kt</code>, <code>BudgetRepositoryImpl.kt</code><br><span class="field-label">Dependencies:</span> T-303<br><span class="field-label">Acceptance:</span> FR-B-5 through FR-B-7 — atomic delete-then-insert, duplicate <code>categoryId</code> de-duplicated last-write-wins, non-expense or unknown category rejected with <code>InvalidBudgetCategory</code> and nothing written.<br><span class="field-label">Verify:</span> a test submitting one valid and one invalid item asserts the month&#39;s items are unchanged.</p>
+<p><span class="req-id">T-305</span> <span class="task-title">Close month</span><br><span class="field-label">Files:</span> <code>domain/usecase/budget/CloseBudgetMonth.kt</code><br><span class="field-label">Dependencies:</span> T-304<br><span class="field-label">Acceptance:</span> FR-B-8 — stamps <code>closedAt</code> and materializes the next month in the same transaction.<br><span class="field-label">Verify:</span> the §10.5 rollover scenario passes end to end with all four February assertions.</p>
+<p><span class="req-id">T-306</span> <span class="task-title">Report generation</span><br><span class="field-label">Files:</span> <code>domain/usecase/report/GenerateMonthlyReport.kt</code>, <code>data/repository/ReportRepositoryImpl.kt</code><br><span class="field-label">Dependencies:</span> T-305<br><span class="field-label">Acceptance:</span> FR-R-1 through FR-R-6 — <code>ensureMonthRange</code> materializes missing months in ascending order first (ADR-005); income and expense totals from a single grouped SQL query; category totals sorted by spend descending; range validated and capped at 24 months.<br><span class="field-label">Verify:</span> a three-month fixture asserts every column of every row, plus <code>InvalidMonthRange</code> and <code>MonthRangeTooLarge</code>.</p>
+<h3 id="phase-4--transactions-and-categories-ui">Phase 4 — Transactions and categories UI<a class="anchor" href="#phase-4--transactions-and-categories-ui" aria-label="Copy link to this section">#</a></h3>
+<p><span class="req-id">T-401</span> <span class="task-title">Shared UI components</span><br><span class="field-label">Files:</span> <code>ui/component/MoneyText.kt</code>, <code>CompactMoneyText.kt</code>, <code>MonthPicker.kt</code>, <code>ConfirmDialog.kt</code>, <code>EmptyState.kt</code>, <code>ErrorCard.kt</code>, <code>LoadingSkeleton.kt</code><br><span class="field-label">Dependencies:</span> T-103<br><span class="field-label">Acceptance:</span> <code>MoneyText</code> implements FR-M-3; <code>CompactMoneyText</code> implements FR-D-7; <code>ConfirmDialog</code> takes title, body, destructive-action label, and cancel.<br><span class="field-label">Verify:</span> unit tests on both formatters covering zero, negative, 999, 1,000, 999,999, 1,000,000, and 1,250,000.</p>
+<p><span class="req-id">T-402</span> <span class="task-title">Categories screen</span><br><span class="field-label">Files:</span> <code>ui/categories/CategoriesScreen.kt</code>, <code>CategoriesViewModel.kt</code>, <code>CategoryEditSheet.kt</code><br><span class="field-label">Dependencies:</span> T-205, T-401, T-104<br><span class="field-label">Acceptance:</span> the §10.2 Categories spec, including the seed/custom badge, section ordering, and the FR-C-7 in-use error dialog.<br><span class="field-label">Verify:</span> a UI test creates, renames, and attempts to delete an in-use category, asserting the error message.</p>
+<p><span class="req-id">T-403</span> <span class="task-title">Transactions screen</span><br><span class="field-label">Files:</span> <code>ui/transactions/TransactionsScreen.kt</code>, <code>TransactionsViewModel.kt</code>, <code>TransactionEditSheet.kt</code><br><span class="field-label">Dependencies:</span> T-206, T-401<br><span class="field-label">Acceptance:</span> the §10.2 Transactions spec, including month filtering, paging at 50 rows, delete confirmation, and inline validation.<br><span class="field-label">Verify:</span> a UI test adds a transaction and asserts it appears with the correct derived type; a second test cancels a delete and asserts the row survives.</p>
+<h3 id="phase-5--budgets-and-dashboard-ui">Phase 5 — Budgets and dashboard UI<a class="anchor" href="#phase-5--budgets-and-dashboard-ui" aria-label="Copy link to this section">#</a></h3>
+<p><span class="req-id">T-501</span> <span class="task-title">Budgets screen</span><br><span class="field-label">Files:</span> <code>ui/budgets/BudgetsScreen.kt</code>, <code>BudgetsViewModel.kt</code><br><span class="field-label">Dependencies:</span> T-304, T-305, T-401<br><span class="field-label">Acceptance:</span> the §10.2 Budgets spec, including the four summary cards, live draft-based remaining, unsaved-changes prompt, and the close-month confirmation.<br><span class="field-label">Verify:</span> a UI test types a planned value and asserts remaining updates before saving.</p>
+<p><span class="req-id">T-502</span> <span class="task-title">Dashboard screen</span><br><span class="field-label">Files:</span> <code>ui/dashboard/DashboardScreen.kt</code>, <code>DashboardViewModel.kt</code>, <code>HeroCard.kt</code>, <code>AttentionList.kt</code>, <code>RecentTransactionsList.kt</code><br><span class="field-label">Dependencies:</span> T-303, T-401<br><span class="field-label">Acceptance:</span> FR-D-1 through FR-D-8 exactly, including the <code>999</code> ratio rule for zero-planned categories in the attention sort.<br><span class="field-label">Verify:</span> a ViewModel test with a fixture asserts the health label, progress percentage, and the exact ordering and membership of the attention list.</p>
+<p><span class="req-id">T-503</span> <span class="task-title">Adaptive expanded layout</span><br><span class="field-label">Files:</span> <code>ui/dashboard/DashboardExpanded.kt</code><br><span class="field-label">Dependencies:</span> T-502<br><span class="field-label">Acceptance:</span> at expanded window width, the dashboard additionally shows the per-category budget table and income/expense/net cards.<br><span class="field-label">Verify:</span> a UI test at a tablet window size asserts the table is present.</p>
+<h3 id="phase-6--reports-and-charts">Phase 6 — Reports and charts<a class="anchor" href="#phase-6--reports-and-charts" aria-label="Copy link to this section">#</a></h3>
+<p><strong>T-601 — <code>BudgetVsActualChart</code></strong><br><span class="field-label">Files:</span> <code>ui/component/BudgetVsActualChart.kt</code><br><span class="field-label">Dependencies:</span> T-401<br><span class="field-label">Acceptance:</span> paired Budget/Actual bars drawn on <code>Canvas</code>, legend, over-budget bars tinted red, horizontal scroll beyond the viewport, compact value labels, empty state, and a <code>contentDescription</code> summarizing the series for screen readers.<br><span class="field-label">Verify:</span> a screenshot test at three data sizes plus an accessibility assertion.</p>
+<p><span class="req-id">T-602</span> <span class="task-title">Reports screen</span><br><span class="field-label">Files:</span> <code>ui/reports/ReportsScreen.kt</code>, <code>ReportsViewModel.kt</code><br><span class="field-label">Dependencies:</span> T-306, T-601<br><span class="field-label">Acceptance:</span> the §10.2 Reports spec — results appear only after an explicit run, both charts render, both tables render with the correct red highlighting.<br><span class="field-label">Verify:</span> a UI test runs a three-month report and asserts one row per month.</p>
+<h3 id="phase-7--lock-backup-and-polish">Phase 7 — Lock, backup, and polish<a class="anchor" href="#phase-7--lock-backup-and-polish" aria-label="Copy link to this section">#</a></h3>
+<p><span class="req-id">T-701</span> <span class="task-title">PIN storage</span><br><span class="field-label">Files:</span> <code>data/security/PinStore.kt</code><br><span class="field-label">Dependencies:</span> T-207<br><span class="field-label">Acceptance:</span> FR-L-3 and SEC-4, SEC-5, SEC-7 — PBKDF2-HMAC-SHA256 at 120,000+ iterations, 16-byte salt, <code>EncryptedSharedPreferences</code>, constant-time comparison, key material zeroed.<br><span class="field-label">Verify:</span> tests confirm a correct PIN verifies, a wrong PIN fails, and no plaintext PIN appears anywhere in the preferences file.</p>
+<p><span class="req-id">T-702</span> <span class="task-title">Lock screen and lifecycle gating</span><br><span class="field-label">Files:</span> <code>ui/lock/LockScreen.kt</code>, <code>LockViewModel.kt</code>, <code>MainActivity.kt</code><br><span class="field-label">Dependencies:</span> T-701<br><span class="field-label">Acceptance:</span> FR-L-1, FR-L-2, FR-L-4 through FR-L-8 — biometric prompt with PIN fallback, 60-second background threshold, escalating cooldown that never wipes data, <code>FLAG_SECURE</code> applied when the lock is enabled.<br><span class="field-label">Verify:</span> a UI test with the lock enabled asserts content is unreachable until unlocked; a unit test asserts the cooldown schedule.</p>
+<p><span class="req-id">T-703</span> <span class="task-title">Backup export</span><br><span class="field-label">Files:</span> <code>domain/usecase/backup/ExportBackup.kt</code>, <code>data/backup/BackupDto.kt</code>, <code>BackupSerializer.kt</code>, <code>BackupCrypto.kt</code><br><span class="field-label">Dependencies:</span> T-206, T-306<br><span class="field-label">Acceptance:</span> FR-X-1 through FR-X-4 and SEC-6 — SAF destination, correct default filename, the exact JSON shape from §9.5, optional AES-256-GCM with a fresh IV.<br><span class="field-label">Verify:</span> a test exports a populated database and validates the JSON against the schema, plaintext and encrypted.</p>
+<p><span class="req-id">T-704</span> <span class="task-title">Backup import</span><br><span class="field-label">Files:</span> <code>domain/usecase/backup/ImportBackup.kt</code><br><span class="field-label">Dependencies:</span> T-703<br><span class="field-label">Acceptance:</span> FR-X-5 through FR-X-7 and SEC-11 — Replace and Merge modes, full validation before any write, single transaction, version rejection, 50 MB cap, legacy ISO-timestamp dates converted to local calendar dates.<br><span class="field-label">Verify:</span> a round-trip test asserts identical domain state; malformed, truncated, and future-version files each fail cleanly with data untouched.</p>
+<p><span class="req-id">T-705</span> <span class="task-title">Settings screen</span><br><span class="field-label">Files:</span> <code>ui/settings/SettingsScreen.kt</code>, <code>SettingsViewModel.kt</code><br><span class="field-label">Dependencies:</span> T-702, T-704<br><span class="field-label">Acceptance:</span> the §10.2 Settings spec, including the typed <code>DELETE</code> confirmation for erase-all-data (FR-X-8) and the About statement about local-only storage.<br><span class="field-label">Verify:</span> a UI test asserts erase requires the typed word and that categories are re-seeded afterwards.</p>
+<p><span class="req-id">T-706</span> <span class="task-title">Accessibility and localization pass</span><br><span class="field-label">Files:</span> <code>res/values/strings.xml</code>, all screens<br><span class="field-label">Dependencies:</span> T-705<br><span class="field-label">Acceptance:</span> NFR-8 and NFR-9 — no hard-coded user-facing strings, every icon-only control has a content description, all touch targets at least 48 dp, layouts survive 200% font scale, overspend conveyed by label as well as colour.<br><span class="field-label">Verify:</span> Accessibility Scanner reports no critical issues; a UI test at <code>fontScale = 2.0</code> asserts no clipped text.</p>
+<p><span class="req-id">T-707</span> <span class="task-title">Release hardening</span><br><span class="field-label">Files:</span> <code>app/build.gradle.kts</code>, <code>proguard-rules.pro</code>, <code>AndroidManifest.xml</code><br><span class="field-label">Dependencies:</span> T-706<br><span class="field-label">Acceptance:</span> SEC-2, SEC-3, SEC-8, NFR-12 — R8 minification and resource shrinking, logs stripped, <code>allowBackup=&quot;false&quot;</code>, <code>dataExtractionRules</code> set, nothing exported except the launcher activity, release APK under 12 MB.<br><span class="field-label">Verify:</span> <code>./gradlew assembleRelease</code> succeeds, the APK installs and runs, <code>aapt dump badging</code> confirms the permission set, and the size budget is met.</p>
+<hr>
+<h2 id="16-acceptance-criteria">16. Acceptance criteria<a class="anchor" href="#16-acceptance-criteria" aria-label="Copy link to this section">#</a></h2>
+<p>The release is complete when all of the following hold.</p>
+<h3 id="161-functional">16.1 Functional<a class="anchor" href="#161-functional" aria-label="Copy link to this section">#</a></h3>
+<ul>
+<li><span class="req-id">AC-1</span> — A fresh install opens to a dashboard with the 11 default categories available and no crash.</li>
+<li><span class="req-id">AC-2</span> — A user can add an expense, see it in the transaction list, and see the dashboard &quot;Spent&quot; figure increase by the same amount.</li>
+<li><span class="req-id">AC-3</span> — A transaction&#39;s income/expense nature always matches its category&#39;s type, including after the category is changed.</li>
+<li><span class="req-id">AC-4</span> — Deleting a category used by a transaction or a budget item is blocked with the message from FR-C-7.</li>
+<li><span class="req-id">AC-5</span> — Setting a plan for month <code>M</code> and then opening <code>M+1</code> shows the same plan copied forward.</li>
+<li><span class="req-id">AC-6</span> — The §10.5 worked example reproduces exactly in the running app: February shows a 35,000 pool; after the described spending it shows overspent 20,000, pool used 20,000, pool remaining 15,000, and effective deficit 0.</li>
+<li><span class="req-id">AC-7</span> — The dashboard health label follows FR-D-2 in all three states, with the matching message from FR-D-3.</li>
+<li><span class="req-id">AC-8</span> — A three-month report returns correct income, expense, net, planned, spent, and deficit per month, and category totals sorted by spend descending.</li>
+<li><span class="req-id">AC-9</span> — Both charts render correctly with 1, 3, and 24 data groups, and show the empty state with none.</li>
+<li><span class="req-id">AC-10</span> — Export produces a file that, after &quot;Erase all data&quot; and a Replace import, restores the application to a state indistinguishable from before.</li>
+<li><span class="req-id">AC-11</span> — Merge import of the same file twice does not duplicate any row.</li>
+<li><span class="req-id">AC-12</span> — With the lock enabled, the app content is unreachable on cold start until the PIN or biometric succeeds.</li>
+</ul>
+<h3 id="162-non-functional">16.2 Non-functional<a class="anchor" href="#162-non-functional" aria-label="Copy link to this section">#</a></h3>
+<ul>
+<li><span class="req-id">AC-13</span> — The merged release manifest contains no <code>INTERNET</code> permission, verified by an automated test.</li>
+<li><span class="req-id">AC-14</span> — Every feature works with the device in airplane mode.</li>
+<li><span class="req-id">AC-15</span> — With 20,000 seeded transactions, the dashboard loads in under 1.5 s and the transaction list scrolls without dropped frames on a mid-range device.</li>
+<li><span class="req-id">AC-16</span> — Domain-layer line coverage is at or above 90%, enforced by the build.</li>
+<li><span class="req-id">AC-17</span> — <code>./gradlew test</code>, <code>./gradlew connectedAndroidTest</code>, and <code>./gradlew lint</code> all pass with no warnings introduced by this codebase.</li>
+<li><span class="req-id">AC-18</span> — Accessibility Scanner reports no critical issues on any screen.</li>
+<li><span class="req-id">AC-19</span> — Light and dark themes are both complete, with no unreadable text in either.</li>
+<li><span class="req-id">AC-20</span> — The release APK is under 12 MB.</li>
+</ul>
+<h3 id="163-parity">16.3 Parity<a class="anchor" href="#163-parity" aria-label="Copy link to this section">#</a></h3>
+<ul>
+<li><span class="req-id">AC-21</span> — Every fixture in <code>parity-fixtures.json</code> produces identical <code>BudgetSummary</code> output in the Kotlin and TypeScript implementations.</li>
+<li><span class="req-id">AC-22</span> — Every rule marked <span class="badge-parity">parity</span> in <a href="#5-functional-requirements">§5</a> has at least one test asserting it.</li>
+</ul>
+<hr>
+<h2 id="17-open-questions">17. Open questions<a class="anchor" href="#17-open-questions" aria-label="Copy link to this section">#</a></h2>
+<p>Items needing a decision. None block the start of Phase 1; each is flagged with the phase by which it must be resolved.</p>
+<div class="table-scroll"><table><thead><tr><th>#</th><th>Question</th><th>Assumption used in this spec</th><th>Needed by</th></tr></thead><tbody><tr><td><span class="req-id">Q-1</span></td><td>Should the Room database be encrypted at rest with SQLCipher?</td><td><strong>No</strong> for v1. Android&#39;s sandbox plus full-disk encryption covers the realistic threat model, and SQLCipher adds roughly 4 MB and a measurable query cost. Encrypted export (FR-X-4) protects the artifact that actually leaves the device.</td><td>Phase 2</td></tr>
+<tr><td><span class="req-id">Q-2</span></td><td>Is the application id <code>com.ypk.financetracker</code> correct, and what is the Play Store listing name?</td><td>Used throughout this spec. Trivially changed before the first release, effectively permanent afterwards.</td><td>Phase 1</td></tr>
+<tr><td><span class="req-id">Q-3</span></td><td>Should closed months become read-only?</td><td><strong>No</strong> — matching the reference app, where <code>closedAt</code> is purely informational. Making them read-only would prevent legitimate back-dated corrections.</td><td>Phase 3</td></tr>
+<tr><td><span class="req-id">Q-4</span></td><td>Should spending in an expense category with no budget item count toward the budget summary?</td><td><strong>No</strong> — preserving FR-BM-1. This is arguably a defect (untracked spending is invisible to budget health), but changing it would break parity. A future &quot;unbudgeted spending&quot; callout on the dashboard could surface it without altering the arithmetic.</td><td>Phase 3</td></tr>
+<tr><td><span class="req-id">Q-5</span></td><td>Should the app support multiple local profiles?</td><td><strong>No</strong> for v1. Note that adding it later requires a <code>profileId</code> column on all four tables and a migration, so it is worth confirming now if it is likely.</td><td>Phase 2</td></tr>
+<tr><td><span class="req-id">Q-6</span></td><td>Is MMK-only acceptable, and is one minor unit really one kyat?</td><td>Yes, per FR-M-1, matching the reference. Confirm that no sub-kyat precision is ever needed, because changing it later requires migrating every stored amount.</td><td>Phase 2</td></tr>
+<tr><td><span class="req-id">Q-7</span></td><td>Should Burmese (<code>my</code>) localization ship in v1?</td><td><strong>No</strong> — English only, with all strings externalized so translation is a drop-in later.</td><td>Phase 7</td></tr>
+<tr><td><span class="req-id">Q-8</span></td><td>Is the 24-month report cap (FR-R-6) acceptable?</td><td>Assumed yes. Two years covers year-over-year comparison, and the chart becomes unreadable beyond it.</td><td>Phase 6</td></tr>
+<tr><td><span class="req-id">Q-9</span></td><td>Should the app offer scheduled automatic exports as a reminder-driven prompt?</td><td>Out of scope for v1 (no notifications). Worth revisiting, since a manual-only backup that users forget to run is a real data-loss risk.</td><td>Post-v1</td></tr>
+<tr><td><span class="req-id">Q-10</span></td><td>Should import support the reference web app&#39;s export format directly, if one exists?</td><td>Assumed not needed; the reference app has no export feature. If a database dump can be produced, a one-time converter script would be more appropriate than in-app support.</td><td>Phase 7</td></tr></tbody></table></div>
+<hr>
+<h2 id="18-traceability">18. Traceability<a class="anchor" href="#18-traceability" aria-label="Copy link to this section">#</a></h2>
+<p>Mapping from reference-app artifacts to this specification, for anyone cross-checking behaviour against the original source.</p>
+<div class="table-scroll"><table><thead><tr><th>Reference artifact</th><th>Android equivalent</th><th>Section</th></tr></thead><tbody><tr><td><code>server/src/services/budget-service.ts</code> → <code>computePoolUsage</code></td><td><code>BudgetMath.computePoolUsage</code></td><td>§5.6, §9.4</td></tr>
+<tr><td><code>budget-service.ts</code> → <code>buildSnapshot</code></td><td><code>BudgetMath.summarize</code></td><td>§5.6</td></tr>
+<tr><td><code>budget-service.ts</code> → <code>ensureBudgetMonth</code></td><td><code>BudgetRepository.ensureBudgetMonth</code></td><td>FR-B-2 – FR-B-4</td></tr>
+<tr><td><code>budget-service.ts</code> → <code>getBudgetMonthView</code></td><td><code>ObserveBudgetMonth</code></td><td>FR-B-1, §9.3</td></tr>
+<tr><td><code>budget-service.ts</code> → <code>replaceBudgetItems</code></td><td><code>SaveBudgetPlan</code></td><td>FR-B-5 – FR-B-7</td></tr>
+<tr><td><code>budget-service.ts</code> → <code>closeBudgetMonth</code></td><td><code>CloseBudgetMonth</code></td><td>FR-B-8, §10.5</td></tr>
+<tr><td><code>budget-service.ts</code> → <code>getMonthlyReport</code></td><td><code>GenerateMonthlyReport</code></td><td>§5.7, ADR-005</td></tr>
+<tr><td><code>server/src/utils/date.ts</code></td><td><code>YearMonth</code> helpers + epoch-day conversion</td><td>FR-M-4 – FR-M-6, ADR-006</td></tr>
+<tr><td><code>server/src/services/seed.ts</code></td><td><code>DefaultCategories</code></td><td>FR-C-1</td></tr>
+<tr><td><code>server/src/routes/auth.ts</code></td><td><strong>Removed</strong> — replaced by the app lock</td><td>ADR-002, §5.2</td></tr>
+<tr><td><code>server/src/routes/categories.ts</code></td><td><code>CategoryRepository</code> + use cases</td><td>§5.3</td></tr>
+<tr><td><code>server/src/routes/transactions.ts</code></td><td><code>TransactionRepository</code> + use cases</td><td>§5.4</td></tr>
+<tr><td><code>server/prisma/schema.prisma</code></td><td>Room entities, minus <code>User</code> and <code>userId</code></td><td>§8</td></tr>
+<tr><td><code>shared/src/index.ts</code></td><td><code>domain/model</code></td><td>§9.1</td></tr>
+<tr><td><code>client/src/pages/DashboardPage.tsx</code></td><td><code>ui/dashboard</code></td><td>§5.8, §10.2</td></tr>
+<tr><td><code>client/src/pages/TransactionsPage.tsx</code></td><td><code>ui/transactions</code></td><td>§10.2</td></tr>
+<tr><td><code>client/src/pages/CategoriesPage.tsx</code></td><td><code>ui/categories</code></td><td>§10.2</td></tr>
+<tr><td><code>client/src/pages/BudgetsPage.tsx</code></td><td><code>ui/budgets</code></td><td>§10.2</td></tr>
+<tr><td><code>client/src/pages/ReportsPage.tsx</code></td><td><code>ui/reports</code></td><td>§10.2</td></tr>
+<tr><td><code>client/src/components/BudgetVsActualChart.tsx</code></td><td><code>ui/component/BudgetVsActualChart</code></td><td>T-601</td></tr>
+<tr><td><code>client/src/utils/format.ts</code></td><td><code>MoneyText</code>, <code>CompactMoneyText</code></td><td>FR-M-3, FR-D-7</td></tr>
+<tr><td><code>server/tests/budget-math.test.ts</code></td><td><code>BudgetMathTest</code>, rollover repository test</td><td>§12.1</td></tr>
+<tr><td><code>Sr.Claude_Engineer_review.md</code> P0/P1 findings</td><td>Addressed or made non-applicable</td><td>§11.1, FR-B-4, FR-T-8, §9.2</td></tr></tbody></table></div>
+
+      </article>
+    </div>
+  </main>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<button class="totop" id="totop" type="button" aria-label="Back to top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 19V6M6 12l6-6 6 6"/></svg></button>
+
+<script id="diagram-data" type="application/json">["graph TD\n    subgraph P[\"Presentation — :app\"]\n        UI[\"Compose Screens\u003cbr/>Material 3\"]\n        VM[\"ViewModels\u003cbr/>StateFlow&lt;UiState&gt;\"]\n    end\n\n    subgraph D[\"Domain — pure Kotlin, no Android\"]\n        UC[\"Use Cases\"]\n        BM[\"BudgetMath\u003cbr/>pure functions\"]\n        MOD[\"Domain Models\"]\n        REPO[\"Repository Interfaces\"]\n    end\n\n    subgraph DA[\"Data\"]\n        IMPL[\"Repository Implementations\"]\n        DAO[\"Room DAOs\"]\n        DB[(\"Room / SQLite\u003cbr/>app-private\")]\n        DS[\"DataStore\u003cbr/>preferences\"]\n        SEC[\"EncryptedSharedPreferences\u003cbr/>PIN hash\"]\n        BAK[\"Backup Serializer\u003cbr/>kotlinx.serialization\"]\n    end\n\n    UI --> VM\n    VM --> UC\n    UC --> REPO\n    UC --> BM\n    REPO -.implemented by.-> IMPL\n    IMPL --> DAO\n    IMPL --> DS\n    IMPL --> SEC\n    IMPL --> BAK\n    DAO --> DB\n\n    style D fill:#2f7a441a,stroke:#2f7a44\n    style BM fill:#2f7a4438,stroke:#2f7a44,stroke-width:2px","erDiagram\n    CATEGORY ||--o{ TRANSACTION  : \"classifies\"\n    CATEGORY ||--o{ BUDGET_ITEM  : \"is planned in\"\n    BUDGET_MONTH ||--o{ BUDGET_ITEM : \"contains\"\n\n    CATEGORY {\n        TEXT    id PK\n        TEXT    name\n        TEXT    type \"INCOME | EXPENSE\"\n        INTEGER isSeed \"0 | 1\"\n        INTEGER createdAt \"epoch millis\"\n        INTEGER updatedAt \"epoch millis\"\n    }\n\n    TRANSACTION {\n        TEXT    id PK\n        INTEGER amountMinor \"> 0\"\n        TEXT    type \"derived from category\"\n        INTEGER dateEpochDay\n        TEXT    note \"nullable, max 200\"\n        TEXT    categoryId FK\n        INTEGER createdAt\n        INTEGER updatedAt\n    }\n\n    BUDGET_MONTH {\n        TEXT    id PK\n        TEXT    yearMonth UK \"YYYY-MM\"\n        INTEGER carryoverPoolMinor \"default 0\"\n        INTEGER closedAt \"nullable\"\n        INTEGER createdAt\n        INTEGER updatedAt\n    }\n\n    BUDGET_ITEM {\n        TEXT    id PK\n        TEXT    budgetMonthId FK\n        TEXT    categoryId FK\n        INTEGER plannedMinor \">= 0\"\n        INTEGER createdAt\n        INTEGER updatedAt\n    }","graph LR\n    LAUNCH([Launch]) --> LOCKED{Lock enabled?}\n    LOCKED -- No --> DASH\n    LOCKED -- Yes --> UNLOCK[Unlock screen\u003cbr/>biometric or PIN]\n    UNLOCK -- success --> DASH\n\n    DASH[Dashboard] \u003c--> TXN[Transactions]\n    TXN \u003c--> CAT[Categories]\n    CAT \u003c--> BUD[Budgets]\n    BUD \u003c--> REP[Reports]\n\n    DASH --> SET[Settings]\n    SET --> EXPORT[Export backup]\n    SET --> IMPORT[Import backup]\n    SET --> LOCKCFG[Lock settings]\n    SET --> ERASE[Erase all data]\n\n    DASH -. FAB .-> TXNADD[Add transaction sheet]\n    TXN -. FAB .-> TXNADD","sequenceDiagram\n    actor U as User\n    participant UI as Budgets screen\n    participant UC as CloseBudgetMonth\n    participant R as BudgetRepository\n    participant M as BudgetMath\n    participant DB as Room\n\n    U->>UI: Tap \"Close Month\" (2026-01)\n    UI->>U: Confirm dialog\n    U->>UI: Confirm\n    UI->>UC: invoke(2026-01)\n    UC->>R: closeMonth(2026-01)\n\n    rect rgba(47, 122, 68, 0.14)\n    note over R,DB: Single database transaction\n    R->>DB: UPDATE budget_months SET closedAt = now WHERE yearMonth = '2026-01'\n    R->>DB: SELECT budget items + grouped spend for 2026-01\n    R->>M: summarize(planned, spent, pool)\n    M-->>R: BudgetSummary\n    R->>M: nextMonthPool(summary)\n    M-->>R: totalUnused + carryoverRemaining\n    R->>DB: INSERT budget_months (2026-02, carryoverPoolMinor = pool)\n    R->>DB: INSERT budget_items copied from 2026-01\n    end\n\n    R-->>UC: CloseMonthResult(closed = 2026-01, next = 2026-02)\n    UC-->>UI: Success\n    UI->>U: Snackbar \"January closed. 35,000 MMK rolled into February.\"","gantt\n    title Implementation phases\n    dateFormat X\n    axisFormat %s\n    section Foundation\n    P1 Project scaffold        :p1, 0, 2\n    P2 Data layer              :p2, after p1, 3\n    section Core domain\n    P3 Budget engine           :p3, after p2, 3\n    section Features\n    P4 Transactions & categories :p4, after p3, 3\n    P5 Budgets & dashboard     :p5, after p4, 3\n    P6 Reports & charts        :p6, after p5, 2\n    section Hardening\n    P7 Lock, backup, polish    :p7, after p6, 3"]</script>
+<script>
+/* Specification reader behaviour: theme, navigation, scroll-spy, diagrams. */
+(function () {
+  "use strict";
+
+  var doc = document;
+  var root = doc.documentElement;
+
+  /* ------------------------------------------------------------------ theme */
+
+  var THEME_KEY = "spec-theme";
+
+  function systemTheme() {
+    return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches
+      ? "dark"
+      : "light";
+  }
+
+  function applyTheme(theme) {
+    root.setAttribute("data-theme", theme);
+    var btn = doc.getElementById("themeBtn");
+    if (btn) {
+      btn.setAttribute("aria-label", theme === "dark" ? "Switch to light theme" : "Switch to dark theme");
+      btn.querySelector(".icon-sun").hidden = theme === "dark";
+      btn.querySelector(".icon-moon").hidden = theme !== "dark";
+    }
+  }
+
+  function currentTheme() {
+    return root.getAttribute("data-theme") || systemTheme();
+  }
+
+  applyTheme(currentTheme());
+
+  var themeBtn = doc.getElementById("themeBtn");
+  if (themeBtn) {
+    themeBtn.addEventListener("click", function () {
+      var next = currentTheme() === "dark" ? "light" : "dark";
+      try { localStorage.setItem(THEME_KEY, next); } catch (e) { /* private mode */ }
+      applyTheme(next);
+      renderDiagrams(true);
+    });
+  }
+
+  /* ------------------------------------------------------- mobile navigation */
+
+  var body = doc.body;
+  var menuBtn = doc.getElementById("menuBtn");
+  var scrim = doc.getElementById("scrim");
+
+  function closeNav() { body.classList.remove("nav-open"); }
+
+  if (menuBtn) {
+    menuBtn.addEventListener("click", function () { body.classList.toggle("nav-open"); });
+  }
+  if (scrim) scrim.addEventListener("click", closeNav);
+
+  doc.addEventListener("keydown", function (event) {
+    if (event.key === "Escape") closeNav();
+  });
+
+  /* ----------------------------------------------------------- table of contents */
+
+  var toc = doc.getElementById("toc");
+  var tocLinks = toc ? Array.prototype.slice.call(toc.querySelectorAll("a")) : [];
+  var groups = toc ? Array.prototype.slice.call(toc.querySelectorAll(".toc__group")) : [];
+
+  tocLinks.forEach(function (link) {
+    link.addEventListener("click", function () {
+      if (window.matchMedia("(max-width: 1000px)").matches) closeNav();
+    });
+  });
+
+  function openGroupFor(link) {
+    if (!link) return;
+    var group = link.closest(".toc__group");
+    groups.forEach(function (candidate) {
+      candidate.classList.toggle("is-open", candidate === group);
+    });
+  }
+
+  function setActive(id) {
+    var matched = null;
+    tocLinks.forEach(function (link) {
+      var isActive = link.getAttribute("href") === "#" + id;
+      link.classList.toggle("is-active", isActive);
+      if (isActive) matched = link;
+    });
+    if (matched) {
+      openGroupFor(matched);
+      // Keep the active entry in view without hijacking the page scroll.
+      var sidebar = doc.getElementById("sidebar");
+      if (sidebar) {
+        var top = matched.offsetTop;
+        if (top < sidebar.scrollTop || top > sidebar.scrollTop + sidebar.clientHeight - 60) {
+          sidebar.scrollTop = Math.max(0, top - sidebar.clientHeight / 2);
+        }
+      }
+    }
+  }
+
+  /* ---------------------------------------------------------------- scroll spy */
+
+  var headings = Array.prototype.slice.call(
+    doc.querySelectorAll(".prose h2[id], .prose h3[id]")
+  );
+
+  if (headings.length) {
+    var visible = new Map();
+
+    var observer = new IntersectionObserver(
+      function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) visible.set(entry.target.id, entry.target);
+          else visible.delete(entry.target.id);
+        });
+
+        if (visible.size) {
+          // Highest heading currently on screen wins.
+          var best = null;
+          visible.forEach(function (el) {
+            if (!best || el.offsetTop < best.offsetTop) best = el;
+          });
+          if (best) setActive(best.id);
+        }
+      },
+      { rootMargin: "-" + (56 + 20) + "px 0px -70% 0px", threshold: 0 }
+    );
+
+    headings.forEach(function (heading) { observer.observe(heading); });
+  }
+
+  /* ------------------------------------------------------------ reading progress */
+
+  var progress = doc.getElementById("progress");
+  var totop = doc.getElementById("totop");
+
+  function onScroll() {
+    var scrollTop = window.scrollY || doc.documentElement.scrollTop;
+    var height = doc.documentElement.scrollHeight - window.innerHeight;
+    var ratio = height > 0 ? Math.min(1, Math.max(0, scrollTop / height)) : 0;
+    if (progress) progress.style.width = (ratio * 100).toFixed(2) + "%";
+    if (totop) totop.classList.toggle("is-visible", scrollTop > 600);
+  }
+
+  var scrollQueued = false;
+  window.addEventListener(
+    "scroll",
+    function () {
+      if (scrollQueued) return;
+      scrollQueued = true;
+      window.requestAnimationFrame(function () {
+        scrollQueued = false;
+        onScroll();
+      });
+    },
+    { passive: true }
+  );
+  onScroll();
+
+  if (totop) {
+    totop.addEventListener("click", function () {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  }
+
+  /* --------------------------------------------------------------- toc filter */
+
+  var filter = doc.getElementById("tocFilter");
+
+  if (filter && toc) {
+    filter.addEventListener("input", function () {
+      var query = filter.value.trim().toLowerCase();
+      toc.classList.toggle("is-filtering", query.length > 0);
+
+      if (!query) {
+        groups.forEach(function (group) {
+          group.classList.remove("is-filtered-out");
+          Array.prototype.forEach.call(group.querySelectorAll("li"), function (li) {
+            li.classList.remove("is-filtered-out");
+          });
+        });
+        toc.classList.remove("is-empty");
+        var active = toc.querySelector("a.is-active");
+        if (active) openGroupFor(active);
+        return;
+      }
+
+      var anyVisible = false;
+
+      groups.forEach(function (group) {
+        var groupLink = group.querySelector(":scope > a");
+        var groupHit = groupLink.textContent.toLowerCase().indexOf(query) !== -1;
+        var childHit = false;
+
+        Array.prototype.forEach.call(group.querySelectorAll(".toc__sub li"), function (li) {
+          var hit = li.textContent.toLowerCase().indexOf(query) !== -1;
+          li.classList.toggle("is-filtered-out", !(hit || groupHit));
+          if (hit) childHit = true;
+        });
+
+        var show = groupHit || childHit;
+        group.classList.toggle("is-filtered-out", !show);
+        if (show) anyVisible = true;
+      });
+
+      toc.classList.toggle("is-empty", !anyVisible);
+    });
+
+    // "/" focuses the filter, matching common documentation shortcuts.
+    doc.addEventListener("keydown", function (event) {
+      if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) return;
+      var tag = (event.target.tagName || "").toLowerCase();
+      if (tag === "input" || tag === "textarea" || event.target.isContentEditable) return;
+      event.preventDefault();
+      body.classList.add("nav-open");
+      filter.focus();
+      filter.select();
+    });
+  }
+
+  /* -------------------------------------------------------- copy code buttons */
+
+  Array.prototype.forEach.call(doc.querySelectorAll(".copybtn"), function (btn) {
+    btn.addEventListener("click", function () {
+      var block = btn.closest(".codeblock");
+      var code = block && block.querySelector("code");
+      if (!code) return;
+
+      var done = function () {
+        var previous = btn.textContent;
+        btn.textContent = "Copied";
+        btn.classList.add("is-done");
+        window.setTimeout(function () {
+          btn.textContent = previous;
+          btn.classList.remove("is-done");
+        }, 1400);
+      };
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code.textContent).then(done, function () { /* ignore */ });
+      } else {
+        var area = doc.createElement("textarea");
+        area.value = code.textContent;
+        doc.body.appendChild(area);
+        area.select();
+        try { doc.execCommand("copy"); done(); } catch (e) { /* ignore */ }
+        doc.body.removeChild(area);
+      }
+    });
+  });
+
+  /* --------------------------------------------------------------- anchor copy */
+
+  Array.prototype.forEach.call(doc.querySelectorAll(".prose .anchor"), function (anchor) {
+    anchor.addEventListener("click", function () {
+      if (!navigator.clipboard) return;
+      var url = location.href.split("#")[0] + anchor.getAttribute("href");
+      navigator.clipboard.writeText(url).then(null, function () { /* ignore */ });
+    });
+  });
+
+  /* ------------------------------------------------------------------ diagrams */
+
+  var dataNode = doc.getElementById("diagram-data");
+  var diagrams = [];
+  try {
+    diagrams = dataNode ? JSON.parse(dataNode.textContent) : [];
+  } catch (e) {
+    diagrams = [];
+  }
+
+  var mermaidLib = null;
+  var mermaidFailed = false;
+
+  function markOffline() {
+    mermaidFailed = true;
+    Array.prototype.forEach.call(doc.querySelectorAll(".diagram"), function (figure) {
+      figure.classList.add("is-offline");
+      var details = figure.querySelector(".diagram__source");
+      if (details) details.open = true;
+    });
+  }
+
+  function renderDiagrams(isRerender) {
+    if (!diagrams.length || mermaidFailed) return;
+    if (!mermaidLib) return;
+
+    var theme = currentTheme() === "dark" ? "dark" : "default";
+    mermaidLib.initialize({
+      startOnLoad: false,
+      theme: theme,
+      securityLevel: "strict",
+      fontFamily: getComputedStyle(root).getPropertyValue("--font-sans") || "sans-serif",
+      flowchart: { curve: "basis", useMaxWidth: true },
+      er: { useMaxWidth: true },
+      sequence: { useMaxWidth: true },
+      gantt: { useMaxWidth: true }
+    });
+
+    diagrams.forEach(function (source, index) {
+      var target = doc.getElementById("diagram-canvas-" + index);
+      if (!target) return;
+      if (isRerender) target.innerHTML = "";
+
+      mermaidLib
+        .render("mermaid-svg-" + index + "-" + (isRerender ? Date.now() : "0"), source)
+        .then(function (result) {
+          target.innerHTML = result.svg;
+        })
+        .catch(function () {
+          var figure = target.closest(".diagram");
+          if (figure) {
+            figure.classList.add("is-offline");
+            var details = figure.querySelector(".diagram__source");
+            if (details) details.open = true;
+          }
+        });
+    });
+  }
+
+  if (diagrams.length) {
+    import("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs")
+      .then(function (module) {
+        mermaidLib = module.default;
+        renderDiagrams(false);
+      })
+      .catch(markOffline);
+  }
+})();
+
+</script>
+</body>
+</html>

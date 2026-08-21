@@ -1,0 +1,158 @@
+{
+  "fixtures": [
+    {
+      "name": "empty",
+      "plannedByCategoryId": {},
+      "spentByCategoryId": {},
+      "carryoverPoolMinor": 0,
+      "expected": {
+        "totalPlannedMinor": 0,
+        "totalSpentMinor": 0,
+        "totalRawRemainingMinor": 0,
+        "totalOverspentMinor": 0,
+        "totalUnusedMinor": 0,
+        "carryoverPoolMinor": 0,
+        "carryoverUsedMinor": 0,
+        "carryoverRemainingMinor": 0,
+        "effectiveDeficitMinor": 0
+      }
+    },
+    {
+      "name": "exact_plan",
+      "plannedByCategoryId": { "food": 100000 },
+      "spentByCategoryId": { "food": 100000 },
+      "carryoverPoolMinor": 0,
+      "expected": {
+        "totalPlannedMinor": 100000,
+        "totalSpentMinor": 100000,
+        "totalRawRemainingMinor": 0,
+        "totalOverspentMinor": 0,
+        "totalUnusedMinor": 0,
+        "carryoverPoolMinor": 0,
+        "carryoverUsedMinor": 0,
+        "carryoverRemainingMinor": 0,
+        "effectiveDeficitMinor": 0
+      }
+    },
+    {
+      "name": "overspend_no_pool",
+      "plannedByCategoryId": { "food": 50000 },
+      "spentByCategoryId": { "food": 80000 },
+      "carryoverPoolMinor": 0,
+      "expected": {
+        "totalPlannedMinor": 50000,
+        "totalSpentMinor": 80000,
+        "totalRawRemainingMinor": -30000,
+        "totalOverspentMinor": 30000,
+        "totalUnusedMinor": 0,
+        "carryoverPoolMinor": 0,
+        "carryoverUsedMinor": 0,
+        "carryoverRemainingMinor": 0,
+        "effectiveDeficitMinor": 30000
+      }
+    },
+    {
+      "name": "overspend_full_cover",
+      "plannedByCategoryId": { "food": 50000 },
+      "spentByCategoryId": { "food": 80000 },
+      "carryoverPoolMinor": 40000,
+      "expected": {
+        "totalPlannedMinor": 50000,
+        "totalSpentMinor": 80000,
+        "totalRawRemainingMinor": -30000,
+        "totalOverspentMinor": 30000,
+        "totalUnusedMinor": 0,
+        "carryoverPoolMinor": 40000,
+        "carryoverUsedMinor": 30000,
+        "carryoverRemainingMinor": 10000,
+        "effectiveDeficitMinor": 0
+      }
+    },
+    {
+      "name": "overspend_partial_cover",
+      "plannedByCategoryId": { "food": 50000 },
+      "spentByCategoryId": { "food": 80000 },
+      "carryoverPoolMinor": 10000,
+      "expected": {
+        "totalPlannedMinor": 50000,
+        "totalSpentMinor": 80000,
+        "totalRawRemainingMinor": -30000,
+        "totalOverspentMinor": 30000,
+        "totalUnusedMinor": 0,
+        "carryoverPoolMinor": 10000,
+        "carryoverUsedMinor": 10000,
+        "carryoverRemainingMinor": 0,
+        "effectiveDeficitMinor": 20000
+      }
+    },
+    {
+      "name": "mixed_over_under_fr_bm_2",
+      "plannedByCategoryId": { "food": 100000, "rent": 200000 },
+      "spentByCategoryId": { "food": 150000, "rent": 120000 },
+      "carryoverPoolMinor": 0,
+      "expected": {
+        "totalPlannedMinor": 300000,
+        "totalSpentMinor": 270000,
+        "totalRawRemainingMinor": 30000,
+        "totalOverspentMinor": 50000,
+        "totalUnusedMinor": 80000,
+        "carryoverPoolMinor": 0,
+        "carryoverUsedMinor": 0,
+        "carryoverRemainingMinor": 0,
+        "effectiveDeficitMinor": 50000
+      }
+    },
+    {
+      "name": "spend_without_budget_item_fr_bm_1",
+      "plannedByCategoryId": { "food": 100000 },
+      "spentByCategoryId": { "food": 40000, "misc": 25000 },
+      "carryoverPoolMinor": 0,
+      "expected": {
+        "totalPlannedMinor": 100000,
+        "totalSpentMinor": 40000,
+        "totalRawRemainingMinor": 60000,
+        "totalOverspentMinor": 0,
+        "totalUnusedMinor": 60000,
+        "carryoverPoolMinor": 0,
+        "carryoverUsedMinor": 0,
+        "carryoverRemainingMinor": 0,
+        "effectiveDeficitMinor": 0
+      }
+    },
+    {
+      "name": "zero_planned",
+      "plannedByCategoryId": { "food": 0 },
+      "spentByCategoryId": { "food": 15000 },
+      "carryoverPoolMinor": 5000,
+      "expected": {
+        "totalPlannedMinor": 0,
+        "totalSpentMinor": 15000,
+        "totalRawRemainingMinor": -15000,
+        "totalOverspentMinor": 15000,
+        "totalUnusedMinor": 0,
+        "carryoverPoolMinor": 5000,
+        "carryoverUsedMinor": 5000,
+        "carryoverRemainingMinor": 0,
+        "effectiveDeficitMinor": 10000
+      }
+    },
+    {
+      "name": "next_month_pool_fr_bm_4",
+      "plannedByCategoryId": { "food": 100000, "rent": 200000 },
+      "spentByCategoryId": { "food": 70000, "rent": 250000 },
+      "carryoverPoolMinor": 20000,
+      "expected": {
+        "totalPlannedMinor": 300000,
+        "totalSpentMinor": 320000,
+        "totalRawRemainingMinor": -20000,
+        "totalOverspentMinor": 50000,
+        "totalUnusedMinor": 30000,
+        "carryoverPoolMinor": 20000,
+        "carryoverUsedMinor": 20000,
+        "carryoverRemainingMinor": 0,
+        "effectiveDeficitMinor": 30000
+      },
+      "expectedNextMonthPool": 30000
+    }
+  ]
+}

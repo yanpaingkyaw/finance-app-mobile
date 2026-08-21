@@ -1,0 +1,96 @@
+package com.ypk.financetracker.data.repository
+
+import com.ypk.financetracker.data.prefs.SettingsDataStore
+import com.ypk.financetracker.data.security.PinStore
+import com.ypk.financetracker.di.IoDispatcher
+import com.ypk.financetracker.domain.error.DomainError
+import com.ypk.financetracker.domain.error.Result
+import com.ypk.financetracker.domain.model.ThemeMode
+import com.ypk.financetracker.domain.repository.SettingsRepository
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
+
+@Singleton
+class SettingsRepositoryImpl @Inject constructor(
+    private val settingsDataStore: SettingsDataStore,
+    private val pinStore: PinStore,
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
+) : SettingsRepository {
+
+    override val themeMode: Flow<ThemeMode> = settingsDataStore.themeMode
+
+    override val lockEnabled: Flow<Boolean> = settingsDataStore.lockEnabled
+
+    override val biometricEnabled: Flow<Boolean> = settingsDataStore.biometricEnabled
+
+    override val hasPin: Flow<Boolean> = lockEnabled.map { pinStore.hasPin() }
+
+    override suspend fun setThemeMode(mode: ThemeMode) {
+        withContext(ioDispatcher) {
+            settingsDataStore.setThemeMode(mode)
+        }
+    }
+
+    override suspend fun setLockEnabled(enabled: Boolean) {
+        withContext(ioDispatcher) {
+            settingsDataStore.setLockEnabled(enabled)
+            if (!enabled) {
+                settingsDataStore.setBiometricEnabled(false)
+            }
+        }
+    }
+
+    override suspend fun setBiometricEnabled(enabled: Boolean) {
+        withContext(ioDispatcher) {
+            settingsDataStore.setBiometricEnabled(enabled)
+        }
+    }
+
+    override suspend fun setPin(pin: CharArray): Result<Unit> = withContext(ioDispatcher) {
+        val digits = pin.concatToString()
+        try {
+            if (digits.length != 6 || digits.any { !it.isDigit() }) {
+                return@withContext Result.Failure(
+                    DomainError.Validation(
+                        field = "pin",
+                        reason = "PIN must be 6 digits",
+                    ),
+                )
+            }
+            pinStore.setPin(pin.copyOf())
+            settingsDataStore.setLockEnabled(true)
+            Result.Success(Unit)
+        } catch (t: Throwable) {
+            Result.Failure(DomainError.Unexpected(t))
+        } finally {
+            pin.fill('\u0000')
+        }
+    }
+
+    override suspend fun verifyPin(pin: CharArray): Boolean = withContext(ioDispatcher) {
+        try {
+            pinStore.verifyPin(pin.copyOf())
+        } finally {
+            pin.fill('\u0000')
+        }
+    }
+
+    override suspend fun clearPin(): Result<Unit> = withContext(ioDispatcher) {
+        try {
+            pinStore.clearPin()
+            settingsDataStore.setLockEnabled(false)
+            settingsDataStore.setBiometricEnabled(false)
+            Result.Success(Unit)
+        } catch (t: Throwable) {
+            Result.Failure(DomainError.Unexpected(t))
+        }
+    }
+
+    override suspend fun hasPinStored(): Boolean = withContext(ioDispatcher) {
+        pinStore.hasPin()
+    }
+}

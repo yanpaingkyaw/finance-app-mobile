@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mini Finance Tracker — UI direction options</title>
+<style>
+/* ===================== page chrome ===================== */
+:root {
+  --ink: #1b2420;
+  --ink-muted: #5c6b64;
+  --ink-faint: #8b968f;
+  --line: #e3e8e5;
+  --paper: #fafbfa;
+  --card: #ffffff;
+  --brand: #0d7a63;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 16px/1.65 ui-sans-serif, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+.wrap { max-width: 1440px; margin: 0 auto; padding: 48px 32px 96px; }
+h1 { font-size: 30px; letter-spacing: -0.02em; margin: 0 0 6px; }
+.lede { color: var(--ink-muted); max-width: 900px; margin: 0 0 28px; }
+.lede b { color: var(--ink); }
+
+table.cmp { border-collapse: collapse; width: 100%; max-width: 1100px; margin: 0 0 56px; font-size: 14.5px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.cmp th, .cmp td { padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+.cmp th { background: #f0f4f2; font-weight: 650; }
+.cmp tr:last-child td { border-bottom: 0; }
+
+.opt { margin: 0 0 72px; }
+.opt-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 14px; margin: 0 0 4px; }
+.opt-badge { font-size: 13px; font-weight: 700; letter-spacing: 0.08em; padding: 3px 10px; border-radius: 999px; color: #fff; }
+.opt-a .opt-badge { background: #0d7a63; }
+.opt-b .opt-badge { background: #101915; border: 1px solid #3ddfae; color: #3ddfae; }
+.opt-c .opt-badge { background: #1a1a18; }
+.opt-head h2 { font-size: 24px; margin: 0; letter-spacing: -0.015em; }
+.opt-concept { color: var(--ink-muted); margin: 0 0 14px; max-width: 900px; }
+
+.tokens { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 22px; }
+.tok { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--ink-muted); background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 3px 11px 3px 5px; }
+.sw { width: 16px; height: 16px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.12); }
+
+.frames { display: flex; flex-wrap: wrap; gap: 26px; align-items: flex-start; margin: 0 0 24px; }
+.frame { width: 300px; }
+.cap { margin: 10px 2px 0; font-size: 13px; color: var(--ink-muted); }
+.cap b { color: var(--ink); font-weight: 650; }
+
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; max-width: 1300px; }
+.note { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; font-size: 14px; }
+.note h4 { margin: 0 0 6px; font-size: 12.5px; letter-spacing: 0.07em; text-transform: uppercase; color: var(--ink-faint); }
+.note ul { margin: 0; padding-left: 18px; }
+.note li { margin: 0 0 4px; }
+
+.reco { max-width: 1100px; background: #eaf5f1; border: 1px solid #c8e2d9; border-radius: 12px; padding: 18px 22px; }
+.reco h3 { margin: 0 0 6px; }
+
+/* ===================== phone frame ===================== */
+.phone {
+  width: 300px; height: 648px;
+  display: flex; flex-direction: column;
+  border-radius: 26px;
+  overflow: hidden;
+  border: 1px solid rgba(0,0,0,0.14);
+  box-shadow: 0 2px 6px rgba(10,25,20,0.08), 0 18px 42px rgba(10,25,20,0.12);
+  background: var(--p-bg);
+  color: var(--p-text);
+  font-family: var(--p-font);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.p-status { display: flex; justify-content: space-between; padding: 8px 16px 2px; font-size: 10.5px; color: var(--p-muted); }
+.p-body { flex: 1; overflow: hidden; padding: 8px 14px 0; display: flex; flex-direction: column; gap: 10px; }
+.num { font-family: var(--p-num-font, inherit); font-variant-numeric: tabular-nums; }
+
+.p-appbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 2px 0; }
+.p-appbar .t { font-size: 16.5px; font-weight: 700; letter-spacing: -0.01em; }
+.p-appbar .s { font-size: 11px; color: var(--p-muted); }
+.gear { color: var(--p-muted); font-size: 15px; }
+
+.card { background: var(--p-surface); border: var(--p-card-border, none); border-radius: var(--p-radius); box-shadow: var(--p-card-shadow, none); }
+
+/* hero */
+.hero { padding: 14px 15px 13px; background: var(--p-hero-bg); color: var(--p-hero-text); border: var(--p-card-border, none); border-radius: var(--p-radius); box-shadow: var(--p-card-shadow, none); }
+.hero-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.hero-label { font-size: 11px; opacity: 0.82; font-weight: 600; }
+.hero-amt { font-size: 25px; font-weight: 750; letter-spacing: -0.01em; margin-top: 1px; }
+.hero-amt small { font-size: 12px; font-weight: 600; opacity: 0.75; margin-left: 3px; }
+.health { text-align: right; }
+.health .hl { font-size: 10px; opacity: 0.8; font-weight: 600; }
+.health .hv { font-size: 14px; font-weight: 750; }
+.ptrack { height: 5px; border-radius: 99px; background: var(--p-track); margin-top: 12px; overflow: hidden; }
+.pfill { height: 100%; width: 76%; border-radius: 99px; background: var(--p-fill); }
+.hero-cap { font-size: 10px; opacity: 0.78; margin-top: 6px; font-weight: 600; }
+
+/* stat pair */
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.stat { padding: 10px 12px; }
+.stat .sl { font-size: 10.5px; color: var(--p-muted); font-weight: 650; }
+.stat .sv { font-size: 14.5px; font-weight: 720; margin-top: 1px; }
+
+/* quick actions */
+.qa { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.btn { display: flex; align-items: center; justify-content: center; padding: 9px 10px; border-radius: var(--p-btn-radius); font-weight: 680; font-size: 12px; }
+.btn-p { background: var(--p-accent); color: var(--p-on-accent); }
+.btn-s { background: var(--p-btn2-bg); color: var(--p-btn2-text); border: var(--p-btn2-border, none); }
+
+/* sections + rows */
+.sec { display: flex; align-items: baseline; justify-content: space-between; margin: 2px 2px -2px; }
+.sec .st { font-size: 13.5px; font-weight: 720; letter-spacing: -0.01em; }
+.sec .sa { font-size: 10.5px; color: var(--p-link); font-weight: 650; }
+.rows { display: flex; flex-direction: column; }
+.row { display: flex; align-items: center; gap: 10px; padding: 9px 11px; }
+.rows .row + .row { border-top: 1px solid var(--p-line); }
+.av { width: 28px; height: 28px; flex: none; display: grid; place-items: center; border-radius: var(--p-av-radius); background: var(--p-av-bg); color: var(--p-av-text); border: var(--p-av-border, none); font-weight: 700; font-size: 12px; }
+.rmain { min-width: 0; flex: 1; }
+.rt { font-weight: 650; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rs { font-size: 10.5px; color: var(--p-muted); }
+.ramt { font-weight: 720; font-size: 12.5px; }
+.neg { color: var(--p-expense) !important; }
+.pos { color: var(--p-income) !important; }
+.zero { color: var(--p-muted); }
+
+/* budgets */
+.chips4 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.bchip { padding: 8px 11px; }
+.bchip .sl { font-size: 10px; color: var(--p-muted); font-weight: 650; }
+.bchip .sv { font-size: 12.5px; font-weight: 720; }
+.brow { display: flex; align-items: center; gap: 9px; padding: 8px 11px; }
+.rows .brow + .brow { border-top: 1px solid var(--p-line); }
+.bmain { flex: 1; min-width: 0; }
+.bin { margin-left: auto; width: 76px; padding: 5px 8px; border-radius: 7px; border: 1px solid var(--p-input-border); background: var(--p-input-bg); font-size: 11.5px; font-weight: 650; text-align: right; color: var(--p-text); }
+.bres { width: 54px; text-align: right; font-weight: 700; font-size: 11.5px; }
+.actbar { display: grid; grid-template-columns: 1fr 1.2fr; gap: 9px; }
+
+/* transactions */
+.dhead { font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--p-muted); margin: 4px 2px -4px; }
+.mchip { font-size: 11px; font-weight: 650; padding: 4px 10px; border-radius: 999px; background: var(--p-btn2-bg); color: var(--p-btn2-text); border: var(--p-btn2-border, none); }
+
+/* reports */
+.legend { display: flex; gap: 12px; font-size: 10px; color: var(--p-muted); font-weight: 650; }
+.lg { display: inline-flex; align-items: center; gap: 5px; }
+.lsw { width: 9px; height: 9px; border-radius: 3px; }
+.chart { display: flex; justify-content: space-around; align-items: flex-end; height: 110px; padding: 12px 8px 6px; }
+.bgp { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.bars { display: flex; align-items: flex-end; gap: 4px; height: 84px; }
+.bar { width: 13px; border-radius: 4px 4px 0 0; }
+.bar.b { background: var(--p-bar-budget); }
+.bar.a { background: var(--p-accent); }
+.bar.a.over { background: var(--p-expense); }
+.bl { font-size: 9.5px; color: var(--p-muted); font-weight: 650; }
+.mtab { font-size: 11px; }
+.mtab .mr { display: flex; padding: 7px 11px; gap: 6px; }
+.mtab .mr + .mr { border-top: 1px solid var(--p-line); }
+.mtab .mh { color: var(--p-muted); font-weight: 700; font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.05em; }
+.mc1 { flex: 1.1; } .mc2, .mc3 { flex: 1; text-align: right; font-weight: 650; }
+
+/* bottom nav + fab */
+.p-nav { display: flex; border-top: 1px solid var(--p-line); background: var(--p-nav-bg); padding: 5px 4px calc(5px + 6px); }
+.ni { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 4px 0 2px; color: var(--p-muted); font-size: 9px; font-weight: 650; border-radius: 10px; position: relative; }
+.ni .gl { font-size: 14px; line-height: 1.15; }
+.fabwrap { position: relative; height: 0; }
+.fab { position: absolute; right: 13px; top: -46px; width: 40px; height: 40px; border-radius: var(--p-fab-radius, 50%); display: grid; place-items: center; font-size: 20px; font-weight: 500; background: var(--p-accent); color: var(--p-on-accent); box-shadow: 0 4px 12px rgba(0,0,0,0.24); }
+
+/* ============ OPTION A — Calm Teal (Material You) ============ */
+.opt-a {
+  --p-font: ui-sans-serif, Roboto, -apple-system, "Segoe UI", sans-serif;
+  --p-bg: #f1f6f4;
+  --p-surface: #ffffff;
+  --p-text: #182420;
+  --p-muted: #64766f;
+  --p-line: #edf1ef;
+  --p-radius: 18px;
+  --p-btn-radius: 999px;
+  --p-card-shadow: 0 1px 3px rgba(13, 60, 48, 0.07);
+  --p-accent: #0d7a63;
+  --p-on-accent: #ffffff;
+  --p-link: #0d7a63;
+  --p-btn2-bg: #dcece6;
+  --p-btn2-text: #0b5a4a;
+  --p-hero-bg: linear-gradient(135deg, #0e7a67, #17a284);
+  --p-hero-text: #ffffff;
+  --p-track: rgba(255,255,255,0.28);
+  --p-fill: #ffffff;
+  --p-av-bg: #e0f0ea;
+  --p-av-text: #0d7a63;
+  --p-av-radius: 50%;
+  --p-expense: #b3362a;
+  --p-income: #0d7a63;
+  --p-input-border: #cfe0d9;
+  --p-input-bg: #f6faf8;
+  --p-nav-bg: #ffffff;
+  --p-bar-budget: #bcd9cf;
+}
+.opt-a .ni.on { color: #0b5a4a; background: #dcece6; }
+
+/* ============ OPTION B — Ledger Dark ============ */
+.opt-b {
+  --p-font: ui-sans-serif, Roboto, -apple-system, "Segoe UI", sans-serif;
+  --p-num-font: ui-monospace, "Cascadia Code", Consolas, monospace;
+  --p-bg: #0b100e;
+  --p-surface: #141b18;
+  --p-text: #e5ece8;
+  --p-muted: #8ba197;
+  --p-line: #223029;
+  --p-radius: 12px;
+  --p-btn-radius: 9px;
+  --p-card-border: 1px solid #223029;
+  --p-accent: #3ddfae;
+  --p-on-accent: #06251b;
+  --p-link: #3ddfae;
+  --p-btn2-bg: transparent;
+  --p-btn2-text: #cfe0d8;
+  --p-btn2-border: 1px solid #33453d;
+  --p-hero-bg: #141b18;
+  --p-hero-text: #e5ece8;
+  --p-track: #223029;
+  --p-fill: #eebd6b;
+  --p-av-bg: #1b2620;
+  --p-av-text: #3ddfae;
+  --p-av-radius: 9px;
+  --p-av-border: 1px solid #2a3a32;
+  --p-expense: #ff8f7d;
+  --p-income: #3ddfae;
+  --p-input-border: #33453d;
+  --p-input-bg: #0f1512;
+  --p-nav-bg: #0f1512;
+  --p-bar-budget: #33453d;
+}
+.opt-b .phone { border-color: #000; }
+.opt-b .hero-amt { font-family: var(--p-num-font); letter-spacing: -0.03em; }
+.opt-b .health .hv { color: #eebd6b; }
+.opt-b .healthchip { display: inline-block; font-size: 9px; font-weight: 800; letter-spacing: 0.1em; padding: 2px 8px; border-radius: 5px; background: rgba(238,189,107,0.14); color: #eebd6b; border: 1px solid rgba(238,189,107,0.35); }
+.opt-b .ni.on { color: #3ddfae; }
+.opt-b .ni.on::before { content: ""; position: absolute; top: -6px; left: 22%; right: 22%; height: 2px; background: #3ddfae; border-radius: 2px; }
+.opt-b .seg { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 12.5px; }
+.opt-b .seg .ar { color: var(--p-muted); font-size: 13px; }
+
+/* ============ OPTION C — Paper Minimal ============ */
+.opt-c {
+  --p-font: ui-sans-serif, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --p-bg: #ffffff;
+  --p-surface: transparent;
+  --p-text: #1a1a18;
+  --p-muted: #797973;
+  --p-line: #e9e9e4;
+  --p-radius: 0;
+  --p-btn-radius: 8px;
+  --p-accent: #17624d;
+  --p-on-accent: #ffffff;
+  --p-link: #17624d;
+  --p-btn2-bg: transparent;
+  --p-btn2-text: #1a1a18;
+  --p-btn2-border: 1px solid #d8d8d2;
+  --p-hero-bg: transparent;
+  --p-hero-text: #1a1a18;
+  --p-track: #ecece6;
+  --p-fill: #17624d;
+  --p-av-bg: transparent;
+  --p-av-text: #1a1a18;
+  --p-av-border: 1px solid #d8d8d2;
+  --p-av-radius: 50%;
+  --p-expense: #9c3a2c;
+  --p-income: #17624d;
+  --p-input-border: #d8d8d2;
+  --p-input-bg: #ffffff;
+  --p-nav-bg: #ffffff;
+  --p-bar-budget: #d9d9d2;
+}
+.opt-c .card { border-top: 1px solid var(--p-line); border-radius: 0; }
+.opt-c .hero { padding: 10px 2px 12px; border-top: 0; }
+.opt-c .hero-label { text-transform: uppercase; letter-spacing: 0.12em; font-size: 9.5px; color: var(--p-muted); }
+.opt-c .hero-amt { font-family: Georgia, "Times New Roman", serif; font-weight: 500; font-size: 30px; letter-spacing: -0.015em; }
+.opt-c .ptrack { height: 2px; border-radius: 0; }
+.opt-c .stat, .opt-c .bchip { padding: 9px 2px; }
+.opt-c .row, .opt-c .brow { padding: 9px 2px; }
+.opt-c .mtab .mr { padding: 7px 2px; }
+.opt-c .chart { padding: 12px 2px 6px; }
+.opt-c .sec .st { font-size: 12px; text-transform: uppercase; letter-spacing: 0.1em; }
+.opt-c .ni { font-size: 10px; }
+.opt-c .ni.on { color: #1a1a18; font-weight: 800; }
+.opt-c .ni.on::after { content: ""; width: 16px; height: 2px; background: var(--p-accent); margin-top: 2px; }
+.opt-c .ramt, .opt-c .hero-amt, .opt-c .sv, .opt-c .bres { font-variant-numeric: tabular-nums; }
+.opt-c .addtxt { color: var(--p-accent); font-weight: 750; font-size: 12.5px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Mini Finance Tracker — UI direction options</h1>
+<p class="lede">Three design directions for the Android app, each shown on the four core screens with <b>identical, spec-correct data</b>: February 2026, planned 1,010,000&nbsp;MMK, spent 770,000 (76% per FR-D-4), Utilities overspent by 11,000, fully absorbed by the 45,000 carryover pool — so health is <b>Watch</b> (FR-D-2), month remaining is <b>274,000</b> (FR-D-1), and "needs attention" ranks Utilities → Rent → Transport (FR-D-5). The choice is purely visual language; every option implements the same §10.2 screen contracts.</p>
+
+<table class="cmp">
+  <thead><tr><th>Option</th><th>Personality</th><th>Reads like</th><th>Build effort</th><th>Impact on SPEC §10.4</th></tr></thead>
+  <tbody>
+    <tr><td><b>A — Calm Teal</b></td><td>Friendly, reassuring, Material You</td><td>Google-quality consumer app</td><td>Lowest — stock Material 3 components</td><td>None — implements §10.4 as written</td></tr>
+    <tr><td><b>B — Ledger Dark</b></td><td>Focused, precise, fintech</td><td>A trading / banking tool</td><td>Medium — custom dark-first theme, mono numerals</td><td>Amend: dark default, tabular numerals</td></tr>
+    <tr><td><b>C — Paper Minimal</b></td><td>Calm, editorial, typography-led</td><td>A well-set ledger book</td><td>Medium — custom list components, serif display</td><td>Amend: replace cards with hairline lists</td></tr>
+  </tbody>
+</table>
+
+<!-- ================================================================ A -->
+<section class="opt opt-a">
+  <div class="opt-head"><span class="opt-badge">OPTION A</span><h2>Calm Teal — Material You</h2></div>
+  <p class="opt-concept">A faithful evolution of the reference web app's mobile command center: gradient hero card, soft white cards on a mint-tinted canvas, pill buttons, circular category avatars, and a tonal bottom bar. Built almost entirely from stock Material&nbsp;3 components, and compatible with Android 12+ dynamic colour.</p>
+  <div class="tokens">
+    <span class="tok"><span class="sw" style="background:#0d7a63"></span>Accent #0D7A63</span>
+    <span class="tok"><span class="sw" style="background:linear-gradient(135deg,#0e7a67,#17a284)"></span>Hero gradient</span>
+    <span class="tok"><span class="sw" style="background:#f1f6f4"></span>Canvas #F1F6F4</span>
+    <span class="tok"><span class="sw" style="background:#b3362a"></span>Expense #B3362A</span>
+    <span class="tok">Type: Roboto, rounded 18&nbsp;dp cards</span>
+  </div>
+
+  <div class="frames">
+
+    <!-- A · Dashboard -->
+    <div class="frame">
+      <div class="phone">
+        <div class="p-status"><span>9:41</span><span>▲ ▂▄▆ ▮</span></div>
+        <div class="p-body">
+          <div class="p-appbar"><div><div class="t">February 2026 ▾</div></div><span class="gear">⚙</span></div>
+          <div class="hero">
+            <div class="hero-top">
+              <div><div class="hero-label">Month remaining</div><div class="hero-amt num">274,000<small>MMK</small></div></div>
+              <div class="health"><div class="hl">Health</div><div class="hv">Watch</div></div>
+            </div>
+            <div class="ptrack"><div class="pfill"></div></div>
+            <div class="hero-cap">76% of planned budget used</div>
+          </div>
+          <div class="grid2">
+            <div class="card stat"><div class="sl">Planned</div><div class="sv num">1,010,000</div></div>
+            <div class="card stat"><div class="sl">Spent</div><div class="sv num">770,000</div></div>
+          </div>
+          <div class="qa"><div class="btn btn-p">＋ Transaction</div><div class="btn btn-s">Edit budget</div></div>
+          <div class="sec"><span class="st">Needs attention</span><span class="sa">3 categories</span></div>
+          <div class="card rows">
+            <div class="row"><span class="av">U</span><span class="rmain"><span class="rt">Utilities</span><br><span class="rs">118% used this month</span></span><span class="ramt num neg">-11k</span></div>
+            <div class="row"><span class="av">R</span><span class="rmain"><span class="rt">Rent</span><br><span class="rs">100% used this month</span></span><span class="ramt num zero">0</span></div>
+            <div class="row"><span class="av">T</span><span class="rmain"><span class="rt">Transport</span><br><span class="rs">78% used this month</span></span><span class="ramt num">18k</span></div>
+          </div>
+          <div class="sec"><span class="st">Recent transactions</span><span class="sa">View all</span></div>
+          <div class="card rows">
+            <div class="row"><span class="av">F</span><span class="rmain"><span class="rt">Food</span><br><span class="rs">Feb 18 · Lunch</span></span><span class="ramt num neg">13k</span></div>
+            <div class="row"><span class="av">T</span><span class="rmain"><span class="rt">Transport</span><br><span class="rs">Feb 18 · Grab ride</span></span><span class="ramt num neg">3k</span></div>
+          </div>
+        </div>
+        <div class="fabwrap"><div class="fab">＋</div></div>
+        <nav class="p-nav">
+          <span class="ni on"><span class="gl">⌂</span>Home</span><span class="ni"><span class="gl">⇄</span>Txns</span><span class="ni"><span class="gl">▦</span>Cat</span><span class="ni"><span class="gl">◔</span>Budget</span><span class="ni"><span class="gl">▥</span>Report</span>
+        </nav>
+      </div>
+      <p class="cap"><b>Dashboard.</b> Gradient hero (FR-D-1/2/4), stat pair, quick actions, attention + recent lists, FAB.</p>
+    </div>
+
+    <!-- A · Budgets -->
+    <div class="frame">
+      <div class="phone">
+        <div class="p-status"><span>9:41</span><span>▲ ▂▄▆ ▮</span></div>
+        <div class="p-body">
+          <div class="p-appbar"><div><div class="t">Budgets</div><div class="s">February 2026 ▾</div></div><span class="gear">⚙</span></div>
+          <div class="chips4">
+            <div class="card bchip"><div class="sl">Current planned</div><div class="sv num">1,010,000</div></div>
+            <div class="card bchip"><div class="sl">Draft planned</div><div class="sv num">1,010,000</div></div>
+            <div class="card bchip"><div class="sl">Carryover pool</div><div class="sv num">45,000</div></div>
+            <div class="card bchip"><div class="sl">Pool remaining</div><div class="sv num">34,000</div></div>
+          </div>
+          <div class="card rows">
+            <div class="brow"><span class="bmain"><span class="rt">Food</span><br><span class="rs num">Spent 210,000</span></span><span class="bin num">300,000</span><span class="bres num pos">+90k</span></div>
+            <div class="brow"><span class="bmain"><span class="rt">Rent</span><br><span class="rs num">Spent 350,000</span></span><span class="bin num">350,000</span><span class="bres num zero">0</span></div>
+            <div class="brow"><span class="bmain"><span class="rt">Utilities</span><br><span class="rs num">Spent 71,000</span></span><span class="bin num">60,000</span><span class="bres num neg">-11k</span></div>
+            <div class="brow"><span class="bmain"><span class="rt">Transport</span><br><span class="rs num">Spent 62,000</span></span><span class="bin num">80,000</span><span class="bres num pos">+18k</span></div>
+            <div class="brow"><span class="bmain"><span class="rt">Shopping</span><br><span class="rs num">Spent 45,000</span></span><span class="bin num">100,000</span><span class="bres num pos">+55k</span></div>
+            <div class="brow"><span class="bmain"><span class="rt">Entertainment</span><br><span class="rs num">Spent 20,000</span></span><span class="bin num">50,000</span><span class="bres num pos">+30k</span></div>
+          </div>
+          <div class="actbar"><div class="btn btn-s">Close month</div><div class="btn btn-p">Save plan</div></div>
+        </div>
+        <nav class="p-nav">
+          <span class="ni"><span class="gl">⌂</span>Home</span><span class="ni"><span class="gl">⇄</span>Txns</span><span class="ni"><span class="gl">▦</span>Cat</span><span class="ni on"><span class="gl">◔</span>Budget</span><span class="ni"><span class="gl">▥</span>Report</span>
+        </nav>
+      </div>
+      <p class="cap"><b>Budgets.</b> Four summary cards, editable planned amounts with live remaining, close/save actions.</p>
+    </div>
+
+    <!-- A · Transactions -->
+    <div class="frame">
+      <div class="phone">
+        <div class="p-status"><span>9:41</span><span>▲ ▂▄▆ ▮</span></div>
+        <div class="p-body">
+          <div class="p-appbar"><div><div class="t">Transactions</div></div><span class="mchip">Feb 2026 ▾</span></div>
+          <div class="dhead">Wed, Feb 18</div>
+          <div class="card rows">
+            <div class="row"><span class="av">F</span><span class="rmain"><span class="rt">Lunch</span><br><span class="rs">Food</span></span><span class="ramt num neg">−12,500</span></div>
+            <div class="row"><span class="av">T</span><span class="rmain"><span class="rt">Grab ride</span><br><span class="rs">Transport</span></span><span class="ramt num neg">−3,000</span></div>
+          </div>
+          <div class="dhead">Tue, Feb 17</div>
+          <div class="card rows">
+            <div class="row"><span class="av">U</span><span class="rmain"><span class="rt">Electricity bill</span><br><span class="rs">Utilities</span></span><span class="ramt num neg">−38,000</span></div>
+          </div>
+          <div class="dhead">Sun, Feb 15</div>
+          <div class="card rows">
+            <div class="row"><span class="av">S</span><span class="rmain"><span class="rt">Salary</span><br><span class="rs">Salary</span></span><span class="ramt num pos">+1,200,000</span></div>
+            <div class="row"><span class="av">F</span><span class="rmain"><span class="rt">Groceries</span><br><span class="rs">Food</span></span><span class="ramt num neg">−27,400</span></div>
+          </div>
+        </div>
+        <div class="fabwrap"><div class="fab">＋</div></div>
+        <nav class="p-nav">
+          <span class="ni"><span class="gl">⌂</span>Home</span><span class="ni on"><span class="gl">⇄</span>Txns</span><span class="ni"><span class="gl">▦</span>Cat</span><span class="ni"><span class="gl">◔</span>Budget</span><span class="ni"><span class="gl">▥</span>Report</span>
+        </nav>
+      </div>
+      <p class="cap"><b>Transactions.</b> Grouped by date, type derived from category (FR-T-2), month filter chip, FAB.</p>
+    </div>
+
+    <!-- A · Reports -->
+    <div class="frame">
+      <div class="phone">
+        <div class="p-status"><span>9:41</span><span>▲ ▂▄▆ ▮</span></div>
+        <div class="p-body">
+          <div class="p-appbar"><div><div class="t">Reports</div><div class="s">Dec 2025 – Feb 2026</div></div><span class="mchip">Run</span></div>
+          <div class="sec"><span class="st">Budget vs actual</span><span class="legend"><span class="lg"><span class="lsw" style="background:var(--p-bar-budget)"></span>Budget</span><span class="lg"><span class="lsw" style="background:var(--p-accent)"></span>Actual</span></span></div>
+          <div class="card chart">
+            <div class="bgp"><div class="bars"><div class="bar b" style="height:78%"></div><div class="bar a" style="height:74%"></div></div><span class="bl">Dec</span></div>
+            <div class="bgp"><div class="bars"><div class="bar b" style="height:80%"></div><div class="bar a over" style="height:83%"></div></div><span class="bl">Jan</span></div>
+            <div class="bgp"><div class="bars"><div class="bar b" style="height:81%"></div><div class="bar a" style="height:61%"></div></div><span class="bl">Feb</span></div>
+          </div>
+          <div class="sec"><span class="st">Monthly summary</span></div>
+          <div class="card mtab">
+            <div class="mr"><span class="mc1 mh">Month</span><span class="mc2 mh">Net</span><span class="mc3 mh">Deficit</span></div>
+            <div class="mr"><span class="mc1">Dec 2025</span><span class="mc2 num pos">+214,000</span><span class="mc3 num zero">0</span></div>
+            <div class="mr"><span class="mc1">Jan 2026</span><span class="mc2 num neg">−36,000</span><span class="mc3 num neg">12,000</span></div>
+            <div class="mr"><span class="mc1">Feb 2026</span><span class="mc2 num pos">+430,000</span><span class="mc3 num zero">0</span></div>
+          </div>
+          <div class="sec"><span class="st">Top categories</span></div>
+          <div class="card rows">
+            <div class="row"><span class="av">R</span><span class="rmain"><span class="rt">Rent</span><br><span class="rs num">Planned 1,050,000</span></span><span class="ramt num">1,050,000</span></div>
+            <div class="row"><span class="av">F</span><span class="rmain"><span class="rt">Food</span><br><span class="rs num">Planned 900,000</span></span><span class="ramt num neg">922,000</span></div>
+          </div>
+        </div>
+        <nav class="p-nav">
+          <span class="ni"><span class="gl">⌂</span>Home</span><span class="ni"><span class="gl">⇄</span>Txns</span><span class="ni"><span class="gl">▦</span>Cat</span><span class="ni"><span class="gl">◔</span>Budget</span><span class="ni on"><span class="gl">▥</span>Report</span>
+        </nav>
+      </div>
+      <p class="cap"><b>Reports.</b> Paired bars with over-budget actual in red, monthly summary, category totals by spend.</p>
+    </div>
+  </div>
+
+  <div class="notes">
+    <div class="note"><h4>Why choose it</h4><ul><li>Implements SPEC §10.4 exactly — zero spec changes</li><li>Stock Material 3 components → fastest build, best accessibility defaults</li><li>Dynamic colour on Android 12+ comes almost free</li><li>Familiar patterns lower the learning curve</li></ul></div>
+    <div class="note"><h4>Trade-offs</h4><ul><li>Looks like many Material apps — least distinctive</li><li>Gradient hero is the one fully custom component</li></ul></div>
+    <div class="note"><h4>Compose notes</h4><ul><li><code>MaterialTheme</code> + <code>dynamicLightColorScheme</code> fallback to teal palette</li><li>Card, ListItem, NavigationBar, FloatingActionButton as-is</li><li>Hero = custom <code>Box</code> with <code>Brush.linearGradient</code></li></ul></div>
+  </div>
+</section>
+
+<!-- ================================================================ B -->
+<section class="opt opt-b">
+  <div class="opt-head"><span class="opt-badge">OPTION B</span><h2>Ledger Dark — fintech precision</h2></div>
+  <p class="opt-concept">Dark-first with mint and amber on deep green-black, 1&nbsp;dp outlined cards instead of shadows, and — the defining trait — <b>all amounts in a tabular monospace face</b>, so columns of money align like a real ledger. Health states are loud: an amber WATCH chip you cannot miss. For users who check numbers daily and prefer dark screens.</p>
+  <div class="tokens">
+    <span class="tok"><span class="sw" style="background:#0b100e"></span>Canvas #0B100E</span>
+    <span class="tok"><span class="sw" style="background:#3ddfae"></span>Accent #3DDFAE</span>
+    <span class="tok"><span class="sw" style="background:#eebd6b"></span>Warn #EEBD6B</span>
+    <span class="tok"><span class="sw" style="background:#ff8f7d"></span>Expense #FF8F7D</span>
+    <span class="tok">Numerals: monospace tabular, 12&nbsp;dp radius, outlined cards</span>
+  </div>
+
+  <div class="frames">
+
+    <!-- B · Dashboard -->
+    <div class="frame">
+      <div class="phone">
+        <div class="p-status"><span>9:41</span><span>▲ ▂▄▆ ▮</span></div>
+        <div class="p-body">
+          <div class="p-appbar"><div class="seg"><span class="ar">‹</span> February 2026 <span class="ar">›</span></div><span class="gear">⚙</span></div>
+          <div class="hero">
+            <div class="hero-top">
+              <div><div class="hero-label">MONTH REMAINING</div><div class="hero-amt num">274,000</div></div>
+              <span class="healthchip">WATCH</span>
+            </div>
+            <div class="ptrack"><div class="pfill"></div></div>
+            <div class="hero-cap">76% of plan used · pool covered 11,000 overspend</div>
+          </div>
+          <div class="grid2">
+            <div class="card stat"><div class="sl">Planned</div><div class="sv num">1,010,000</div></div>
+            <div class="card stat"><div class="sl">Spent</div><div class="sv num">770,000</div></div>
+          </div>
+          <div class="qa"><div class="btn btn-p">＋ Transaction</div><div class="btn btn-s">Edit budget</div></div>
+          <div class="sec"><span class="st">Needs attention</span><span class="sa">3</span></div>
+          <div class="card rows">
+            <div class="row"><span class="av">U</span><span class="rmain"><span class="rt">Utilities</span><br><span class="rs">118% used</span></span><span class="ramt num neg">-11k</span></div>
+            <div class="row"><span class="av">R</span><span class="rmain"><span class="rt">Rent</span><br><span class="rs">100% used</span></span><span class="ramt num zero">0</span></div>
+            <div class="row"><span class="av">T</span><span class="rmain"><span class="rt">Transport</span><br><span class="rs">78% used</span></span><span class="ramt num">18k</span></div>
+          </div>
+          <div class="sec"><span class="st">Recent</span><span class="sa">View all</span></div>
+          <div class="card rows">
+            <div class="row"><span class="av">F</span><span class="rmain"><span class="rt">Food</span><br><span class="rs">Feb 18 · Lunch</span></span><span class="ramt num neg">13k</span></div>
+            <div class="row"><span class="av">T</span><span class="rmain"><span class="rt">Transport</span><br><span class="rs">Feb 18 · Grab ride</span></span><span class="ramt num neg">3k</span></div>
+          </div>
+        </div>
+        <div class="fabwrap"><div class="fab">＋</div></div>
+        <nav class="p-nav">
+          <span class="ni on"><span class="gl">⌂</span>Home</span><span class="ni"><span class="gl">⇄</span>Txns</span><span class="ni"><span class="gl">▦</span>Cat</span><span class="ni"><span class="gl">◔</span>Budget</span><span class="ni"><span class="gl">▥</span>Report</span>
+        </nav>
+      </div>
+      <p class="cap"><b>Dashboard.</b> Flat outlined hero, amber WATCH chip, segmented month switcher, mono numerals.</p>
+    </div>
+
+    <!-- B · Budgets -->
+    <div class="frame">
+      <div class="phone">
+        <div class="p-status"><span>9:41</span><span>▲ ▂▄▆ ▮</span></div>
+        <div class="p-body">
+          <div class="p-appbar"><div><div class="t">Budgets</div><div class="s seg" style="font-size:11px"><span class="ar">‹</span> February 2026 <span class="ar">›</span></div></div></div>
+          <div class="chips4">
+            <div class="card bchip"><div class="sl">Current planned</div><div class="sv num">1,010,000</div></div>
+            <div class="card bchip"><div class="sl">Draft planned</div><div class="sv num">1,010,000</div></div>
+            <div class="card bchip"><div class="sl">Carryover pool</div><div class="sv num">45,000</div></div>
+            <div class="card bchip"><div class="sl">Pool remaining</div><div class="sv num">34,000</div></div>
+          </div>
+          <div class="card rows">
+            <div class="brow"><span class="bmain"><span class="rt">Food</span><br><span class="rs num">Spent 210,000</span></span><span class="bin num">300,000</span><span class="bres num pos">+90k</span></div>
+            <div class="brow"><span class="bmain"><span class="rt">Rent</span><br><span class="rs num">Spent 350,000</span></span><span class="bin num">350,000</span><span class="bres num zero">0</span></div>
+            <div class="brow"><span class="bmain"><span class="rt">Utilities</span><br><span class="rs num">Spent 71,000</span></span><span class="bin num">60,000</span><span class="bres num neg">-11k</span></div>
+            <div class="brow"><span class="bmain"><span class="rt">Transport</span><br><span class="rs num">Spent 62,000</span></span><span class="bin num">80,000</span><span class="bres num pos">+18k</span></div>
+            <div class="brow"><span class="bmain"><span class="rt">Shopping</span><br><span class="rs num">Spent 45,000</span></span><span class="bin num">100,000</span><span class="bres num pos">+55k</span></div>
+            <div class="brow"><span class="bmain"><span class="rt">Entertainment</span><br><span class="rs num">Spent 20,000</span></span><span class="bin num">50,000</span><span class="bres num pos">+30k</span></div>
+          </div>
+          <div class="actbar"><div class="btn btn-s">Close month</div><div class="btn btn-p">Save plan</div></div>
+        </div>
+        <nav class="p-nav">
+          <span class="ni"><span class="gl">⌂</span>Home</span><span class="ni"><span class="gl">⇄</span>Txns</span><span class="ni"><span class="gl">▦</span>Cat</span><span class="ni on"><span class="gl">◔</span>Budget</span><span class="ni"><span class="gl">▥</span>Report</span>
+        </nav>
+      </div>
+      <p class="cap"><b>Budgets.</b> Mono amounts align planned / spent / remaining into scannable columns.</p>
+    </div>
+
+    <!-- B · Transactions -->
+    <div class="frame">
+      <div class="phone">
+        <div class="p-status"><span>9:41</span><span>▲ ▂▄▆ ▮</span></div>
+        <div class="p-body">
+          <div class="p-appbar"><div><div class="t">Transactions</div></div><span class="mchip">Feb 2026 ▾</span></div>
+          <div class="dhead">Wed, Feb 18</div>
+          <div class="card rows">
+            <div class="row"><span class="av">F</span><span class="rmain"><span class="rt">Lunch</span><br><span class="rs">Food</span></span><span class="ramt num neg">−12,500</span></div>
+            <div class="row"><span class="av">T</span><span class="rmain"><span class="rt">Grab ride</span><br><span class="rs">Transport</span></span><span class="ramt num neg">−3,000</span></div>
+          </div>
+          <div class="dhead">Tue, Feb 17</div>
+          <div class="card rows">
+            <div class="row"><span class="av">U</span><span class="rmain"><span class="rt">Electricity bill</span><br><span class="rs">Utilities</span></span><span class="ramt num neg">−38,000</span></div>
+          </div>
+          <div class="dhead">Sun, Feb 15</div>
+          <div class="card rows">
+            <div class="row"><span class="av">S</span><span class="rmain"><span class="rt">Salary</span><br><span class="rs">Salary</span></span><span class="ramt num pos">+1,200,000</span></div>
+            <div class="row"><span class="av">F</span><span class="rmain"><span class="rt">Groceries</span><br><span class="rs">Food</span></span><span class="ramt num neg">−27,400</span></div>
+          </div>
+        </div>
+        <div class="fabwrap"><div class="fab">＋</div></div>
+        <nav class="p-nav">
+          <span class="ni"><span class="gl">⌂</span>Home</span><span class="ni on"><span class="gl">⇄</span>Txns</span><span class="ni"><span class="gl">▦</span>Cat</span><span class="ni"><span class="gl">◔</span>Budget</span><span class="ni"><span class="gl">▥</span>Report</span>
+        </nav>
+      </div>
+      <p class="cap"><b>Transactions.</b> Signed mono amounts, coral for expense, mint for income.</p>
+    </div>
+
+    <!-- B · Reports -->
+    <div class="frame">
+      <div class="phone">
+        <div class="p-status"><span>9:41</span><span>▲ ▂▄▆ ▮</span></div>
+        <div class="p-body">
+          <div class="p-appbar"><div><div class="t">Reports</div><div class="s">Dec 2025 – Feb 2026</div></div><span class="mchip">Run</span></div>
+          <div class="sec"><span class="st">Budget vs actual</span><span class="legend"><span class="lg"><span class="lsw" style="background:var(--p-bar-budget)"></span>Budget</span><span class="lg"><span class="lsw" style="background:var(--p-accent)"></span>Actual</span></span></div>
+          <div class="card chart">
+            <div class="bgp"><div class="bars"><div class="bar b" style="height:78%"></div><div class="bar a" style="height:74%"></div></div><span class="bl">Dec</span></div>
+            <div class="bgp"><div class="bars"><div class="bar b" style="height:80%"></div><div class="bar a over" style="height:83%"></div></div><span class="bl">Jan</span></div>
+            <div class="bgp"><div class="bars"><div class="bar b" style="height:81%"></div><div class="bar a" style="height:61%"></div></div><span class="bl">Feb</span></div>
+          </div>
+          <div class="sec"><span class="st">Monthly summary</span></div>
+          <div class="card mtab">
+            <div class="mr"><span class="mc1 mh">Month</span><span class="mc2 mh">Net</span><span class="mc3 mh">Deficit</span></div>
+            <div class="mr"><span class="mc1">Dec 2025</span><span class="mc2 num pos">+214,000</span><span class="mc3 num zero">0</span></div>
+            <div class="mr"><span class="mc1">Jan 2026</span><span class="mc2 num neg">−36,000</span><span class="mc3 num neg">12,000</span></div>
+            <div class="mr"><span class="mc1">Feb 2026</span><span class="mc2 num pos">+430,000</span><span class="mc3 num zero">0</span></div>
+          </div>
+          <div class="sec"><span class="st">Top categories</span></div>
+          <div class="card rows">
+            <div class="row"><span class="av">R</span><span class="rmain"><span class="rt">Rent</span><br><span class="rs num">Planned 1,050,000</span></span><span class="ramt num">1,050,000</span></div>
+            <div class="row"><span class="av">F</span><span class="rmain"><span class="rt">Food</span><br><span class="rs num">Planned 900,000</span></span><span class="ramt num neg">922,000</span></div>
+          </div>
+        </div>
+        <nav class="p-nav">
+          <span class="ni"><span class="gl">⌂</span>Home</span><span class="ni"><span class="gl">⇄</span>Txns</span><span class="ni"><span class="gl">▦</span>Cat</span><span class="ni"><span class="gl">◔</span>Budget</span><span class="ni on"><span class="gl">▥</span>Report</span>
+        </nav>
+      </div>
+      <p class="cap"><b>Reports.</b> Mint actual bars, coral when over budget; ledger-style summary table.</p>
+    </div>
+  </div>
+
+  <div class="notes">
+    <div class="note"><h4>Why choose it</h4><ul><li>Best number legibility — tabular mono aligns every column</li><li>Dark-first suits daily-check finance habits and OLED battery</li><li>Loud health states make Watch/Action impossible to miss</li><li>Most distinctive personality of the three</li></ul></div>
+    <div class="note"><h4>Trade-offs</h4><ul><li>Deviates from §10.4 — needs a spec amendment (dark default)</li><li>NFR-10 still requires a polished <i>light</i> theme too → double theme-tuning work</li><li>Amber/coral on dark needs careful contrast checks (NFR-8)</li><li>Dynamic colour fits awkwardly with a fixed mint/amber identity</li></ul></div>
+    <div class="note"><h4>Compose notes</h4><ul><li>Custom <code>darkColorScheme</code> as default; teal-tinted light variant</li><li><code>FontFamily.Monospace</code> (or bundled JetBrains Mono) for <code>MoneyText</code></li><li>Outlined <code>Card(border=…)</code> instead of elevation</li></ul></div>
+  </div>
+</section>
+
+<!-- ================================================================ C -->
+<section class="opt opt-c">
+  <div class="opt-head"><span class="opt-badge">OPTION C</span><h2>Paper Minimal — typography-led</h2></div>
+  <p class="opt-concept">No cards, no shadows, almost no colour: pure white paper, hairline dividers, a large serif display figure, and one deep-green accent reserved for the primary action and active tab. Expense red and income green appear <b>only on amounts</b>, so money is the only thing that ever demands attention. The calmest and most content-forward of the three.</p>
+  <div class="tokens">
+    <span class="tok"><span class="sw" style="background:#ffffff"></span>Paper #FFFFFF</span>
+    <span class="tok"><span class="sw" style="background:#17624d"></span>Ink accent #17624D</span>
+    <span class="tok"><span class="sw" style="background:#9c3a2c"></span>Expense #9C3A2C</span>
+    <span class="tok"><span class="sw" style="background:#e9e9e4"></span>Hairline #E9E9E4</span>
+    <span class="tok">Serif display for hero figures, no elevation anywhere</span>
+  </div>
+
+  <div class="frames">
+
+    <!-- C · Dashboard -->
+    <div class="frame">
+      <div class="phone">
+        <div class="p-status"><span>9:41</span><span>▲ ▂▄▆ ▮</span></div>
+        <div class="p-body">
+          <div class="p-appbar"><div><div class="t">February 2026 ▾</div></div><span class="addtxt">＋ Add</span></div>
+          <div class="hero">
+            <div class="hero-top">
+              <div><div class="hero-label">Month remaining</div><div class="hero-amt num">274,000 <small style="font-size:12px;font-family:ui-sans-serif,system-ui;color:var(--p-muted)">MMK</small></div></div>
+              <div class="health"><div class="hl">Health</div><div class="hv">Watch</div></div>
+            </div>
+            <div class="ptrack"><div class="pfill"></div></div>
+            <div class="hero-cap" style="color:var(--p-muted)">76% of planned budget used</div>
+          </div>
+          <div class="grid2">
+            <div class="card stat"><div class="sl">Planned</div><div class="sv num">1,010,000</div></div>
+            <div class="card stat"><div class="sl">Spent</div><div class="sv num">770,000</div></div>
+          </div>
+          <div class="qa"><div class="btn btn-p">＋ Transaction</div><div class="btn btn-s">Edit budget</div></div>
+          <div class="sec"><span class="st">Needs attention</span><span class="sa">3</span></div>
+          <div class="rows">
+            <div class="row" style="border-top:1px solid var(--p-line)"><span class="av">U</span><span class="rmain"><span class="rt">Utilities</span><br><span class="rs">118% used this month</span></span><span class="ramt num neg">−11k</span></div>
+            <div class="row"><span class="av">R</span><span class="rmain"><span class="rt">Rent</span><br><span class="rs">100% used this month</span></span><span class="ramt num zero">0</span></div>
+            <div class="row"><span class="av">T</span><span class="rmain"><span class="rt">Transport</span><br><span class="rs">78% used this month</span></span><span class="ramt num">18k</span></div>
+          </div>
+          <div class="sec"><span class="st">Recent</span><span class="sa">View all</span></div>
+          <div class="rows">
+            <div class="row" style="border-top:1px solid var(--p-line)"><span class="av">F</span><span class="rmain"><span class="rt">Food</span><br><span class="rs">Feb 18 · Lunch</span></span><span class="ramt num neg">13k</span></div>
+            <div class="row"><span class="av">T</span><span class="rmain"><span class="rt">Transport</span><br><span class="rs">Feb 18 · Grab ride</span></span><span class="ramt num neg">3k</span></div>
+          </div>
+        </div>
+        <nav class="p-nav">
+          <span class="ni on">Home</span><span class="ni">Txns</span><span class="ni">Categories</span><span class="ni">Budget</span><span class="ni">Reports</span>
+        </nav>
+      </div>
+      <p class="cap"><b>Dashboard.</b> Serif hero figure, hairline sections, "+ Add" in the app bar instead of a FAB.</p>
+    </div>
+
+    <!-- C · Budgets -->
+    <div class="frame">
+      <div class="phone">
+        <div class="p-status"><span>9:41</span><span>▲ ▂▄▆ ▮</span></div>
+        <div class="p-body">
+          <div class="p-appbar"><div><div class="t">Budgets</div><div class="s">February 2026 ▾</div></div></div>
+          <div class="chips4">
+            <div class="card bchip"><div class="sl">Current planned</div><div class="sv num">1,010,000</div></div>
+            <div class="card bchip"><div class="sl">Draft planned</div><div class="sv num">1,010,000</div></div>
+            <div class="card bchip"><div class="sl">Carryover pool</div><div class="sv num">45,000</div></div>
+            <div class="card bchip"><div class="sl">Pool remaining</div><div class="sv num">34,000</div></div>
+          </div>
+          <div class="rows">
+            <div class="brow" style="border-top:1px solid var(--p-line)"><span class="bmain"><span class="rt">Food</span><br><span class="rs num">Spent 210,000</span></span><span class="bin num">300,000</span><span class="bres num pos">+90k</span></div>
+            <div class="brow"><span class="bmain"><span class="rt">Rent</span><br><span class="rs num">Spent 350,000</span></span><span class="bin num">350,000</span><span class="bres num zero">0</span></div>
+            <div class="brow"><span class="bmain"><span class="rt">Utilities</span><br><span class="rs num">Spent 71,000</span></span><span class="bin num">60,000</span><span class="bres num neg">−11k</span></div>
+            <div class="brow"><span class="bmain"><span class="rt">Transport</span><br><span class="rs num">Spent 62,000</span></span><span class="bin num">80,000</span><span class="bres num pos">+18k</span></div>
+            <div class="brow"><span class="bmain"><span class="rt">Shopping</span><br><span class="rs num">Spent 45,000</span></span><span class="bin num">100,000</span><span class="bres num pos">+55k</span></div>
+            <div class="brow"><span class="bmain"><span class="rt">Entertainment</span><br><span class="rs num">Spent 20,000</span></span><span class="bin num">50,000</span><span class="bres num pos">+30k</span></div>
+          </div>
+          <div class="actbar"><div class="btn btn-s">Close month</div><div class="btn btn-p">Save plan</div></div>
+        </div>
+        <nav class="p-nav">
+          <span class="ni">Home</span><span class="ni">Txns</span><span class="ni">Categories</span><span class="ni on">Budget</span><span class="ni">Reports</span>
+        </nav>
+      </div>
+      <p class="cap"><b>Budgets.</b> Flat editable list; the only boxes on screen are the input fields themselves.</p>
+    </div>
+
+    <!-- C · Transactions -->
+    <div class="frame">
+      <div class="phone">
+        <div class="p-status"><span>9:41</span><span>▲ ▂▄▆ ▮</span></div>
+        <div class="p-body">
+          <div class="p-appbar"><div><div class="t">Transactions</div></div><span class="mchip">Feb 2026 ▾</span></div>
+          <div class="dhead">Wed, Feb 18</div>
+          <div class="rows">
+            <div class="row" style="border-top:1px solid var(--p-line)"><span class="av">F</span><span class="rmain"><span class="rt">Lunch</span><br><span class="rs">Food</span></span><span class="ramt num neg">−12,500</span></div>
+            <div class="row"><span class="av">T</span><span class="rmain"><span class="rt">Grab ride</span><br><span class="rs">Transport</span></span><span class="ramt num neg">−3,000</span></div>
+          </div>
+          <div class="dhead">Tue, Feb 17</div>
+          <div class="rows">
+            <div class="row" style="border-top:1px solid var(--p-line)"><span class="av">U</span><span class="rmain"><span class="rt">Electricity bill</span><br><span class="rs">Utilities</span></span><span class="ramt num neg">−38,000</span></div>
+          </div>
+          <div class="dhead">Sun, Feb 15</div>
+          <div class="rows">
+            <div class="row" style="border-top:1px solid var(--p-line)"><span class="av">S</span><span class="rmain"><span class="rt">Salary</span><br><span class="rs">Salary</span></span><span class="ramt num pos">+1,200,000</span></div>
+            <div class="row"><span class="av">F</span><span class="rmain"><span class="rt">Groceries</span><br><span class="rs">Food</span></span><span class="ramt num neg">−27,400</span></div>
+          </div>
+          <div style="margin-top:auto; padding: 0 0 10px;"><div class="btn btn-p">＋ Add transaction</div></div>
+        </div>
+        <nav class="p-nav">
+          <span class="ni">Home</span><span class="ni on">Txns</span><span class="ni">Categories</span><span class="ni">Budget</span><span class="ni">Reports</span>
+        </nav>
+      </div>
+      <p class="cap"><b>Transactions.</b> Ledger-flat rows; a full-width primary action replaces the FAB.</p>
+    </div>
+
+    <!-- C · Reports -->
+    <div class="frame">
+      <div class="phone">
+        <div class="p-status"><span>9:41</span><span>▲ ▂▄▆ ▮</span></div>
+        <div class="p-body">
+          <div class="p-appbar"><div><div class="t">Reports</div><div class="s">Dec 2025 – Feb 2026</div></div><span class="addtxt">Run</span></div>
+          <div class="sec"><span class="st">Budget vs actual</span><span class="legend"><span class="lg"><span class="lsw" style="background:var(--p-bar-budget)"></span>Budget</span><span class="lg"><span class="lsw" style="background:var(--p-accent)"></span>Actual</span></span></div>
+          <div class="card chart">
+            <div class="bgp"><div class="bars"><div class="bar b" style="height:78%"></div><div class="bar a" style="height:74%"></div></div><span class="bl">Dec</span></div>
+            <div class="bgp"><div class="bars"><div class="bar b" style="height:80%"></div><div class="bar a over" style="height:83%"></div></div><span class="bl">Jan</span></div>
+            <div class="bgp"><div class="bars"><div class="bar b" style="height:81%"></div><div class="bar a" style="height:61%"></div></div><span class="bl">Feb</span></div>
+          </div>
+          <div class="sec"><span class="st">Monthly summary</span></div>
+          <div class="mtab">
+            <div class="mr" style="border-top:1px solid var(--p-line)"><span class="mc1 mh">Month</span><span class="mc2 mh">Net</span><span class="mc3 mh">Deficit</span></div>
+            <div class="mr"><span class="mc1">Dec 2025</span><span class="mc2 num pos">+214,000</span><span class="mc3 num zero">0</span></div>
+            <div class="mr"><span class="mc1">Jan 2026</span><span class="mc2 num neg">−36,000</span><span class="mc3 num neg">12,000</span></div>
+            <div class="mr"><span class="mc1">Feb 2026</span><span class="mc2 num pos">+430,000</span><span class="mc3 num zero">0</span></div>
+          </div>
+          <div class="sec"><span class="st">Top categories</span></div>
+          <div class="rows">
+            <div class="row" style="border-top:1px solid var(--p-line)"><span class="av">R</span><span class="rmain"><span class="rt">Rent</span><br><span class="rs num">Planned 1,050,000</span></span><span class="ramt num">1,050,000</span></div>
+            <div class="row"><span class="av">F</span><span class="rmain"><span class="rt">Food</span><br><span class="rs num">Planned 900,000</span></span><span class="ramt num neg">922,000</span></div>
+          </div>
+        </div>
+        <nav class="p-nav">
+          <span class="ni">Home</span><span class="ni">Txns</span><span class="ni">Categories</span><span class="ni">Budget</span><span class="ni on">Reports</span>
+        </nav>
+      </div>
+      <p class="cap"><b>Reports.</b> Same chart component, rendered as quiet ink-on-paper.</p>
+    </div>
+  </div>
+
+  <div class="notes">
+    <div class="note"><h4>Why choose it</h4><ul><li>Fastest visual scan — colour appears only on money</li><li>Timeless; will not look dated in three years</li><li>Least visual chrome to design and maintain</li><li>Excellent at 200% font scale (NFR-8) — no cards to overflow</li></ul></div>
+    <div class="note"><h4>Trade-offs</h4><ul><li>Deviates from §10.4 — custom list components replace M3 cards</li><li>Weaker affordances: text buttons and hairlines are subtler cues</li><li>Serif display means bundling a font (APK size, NFR-12) or accepting the system serif</li><li>Dark theme needs its own careful "ink on slate" tuning</li></ul></div>
+    <div class="note"><h4>Compose notes</h4><ul><li>Plain <code>Column</code> + <code>HorizontalDivider</code> instead of <code>Card</code></li><li>Bundled serif (e.g. Source Serif) only for the display style</li><li>Accent used solely in <code>Button</code> and nav indicator</li></ul></div>
+  </div>
+</section>
+
+<div class="reco">
+  <h3>Recommendation: Option A</h3>
+  <p style="margin:0">It implements SPEC §10.4 exactly as approved, builds fastest from stock Material 3 components with the best accessibility defaults, and inherits dynamic colour for free. B and C are both viable but each requires a §10.4 amendment and roughly one extra week of custom theming and contrast work. Hybrids are cheap to specify — for example, A's layout with B's tabular-monospace <code>MoneyText</code> is a one-line spec change.</p>
+</div>
+
+</div>
+</body>
+</html>

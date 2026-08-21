@@ -1,0 +1,18 @@
+node_modules/
+npm-debug.log*
+
+# Android
+.gradle/
+.gradle-home/
+.kotlin/
+build/
+local.properties
+*.apk
+*.aab
+*.keystore
+*.jks
+.idea/
+.cxx/
+captures/
+build-log.txt
+build-apk-log.txt
