@@ -1,4 +1,4 @@
-/* Specification reader behaviour: theme, navigation, scroll-spy, diagrams. */
+/* Specification reader behaviour: theme, navigation, and scroll-spy. */
 (function () {
   "use strict";
 
@@ -259,71 +259,4 @@
     });
   });
 
-  /* ------------------------------------------------------------------ diagrams */
-
-  var dataNode = doc.getElementById("diagram-data");
-  var diagrams = [];
-  try {
-    diagrams = dataNode ? JSON.parse(dataNode.textContent) : [];
-  } catch (e) {
-    diagrams = [];
-  }
-
-  var mermaidLib = null;
-  var mermaidFailed = false;
-
-  function markOffline() {
-    mermaidFailed = true;
-    Array.prototype.forEach.call(doc.querySelectorAll(".diagram"), function (figure) {
-      figure.classList.add("is-offline");
-      var details = figure.querySelector(".diagram__source");
-      if (details) details.open = true;
-    });
-  }
-
-  function renderDiagrams(isRerender) {
-    if (!diagrams.length || mermaidFailed) return;
-    if (!mermaidLib) return;
-
-    var theme = currentTheme() === "dark" ? "dark" : "default";
-    mermaidLib.initialize({
-      startOnLoad: false,
-      theme: theme,
-      securityLevel: "strict",
-      fontFamily: getComputedStyle(root).getPropertyValue("--font-sans") || "sans-serif",
-      flowchart: { curve: "basis", useMaxWidth: true },
-      er: { useMaxWidth: true },
-      sequence: { useMaxWidth: true },
-      gantt: { useMaxWidth: true }
-    });
-
-    diagrams.forEach(function (source, index) {
-      var target = doc.getElementById("diagram-canvas-" + index);
-      if (!target) return;
-      if (isRerender) target.innerHTML = "";
-
-      mermaidLib
-        .render("mermaid-svg-" + index + "-" + (isRerender ? Date.now() : "0"), source)
-        .then(function (result) {
-          target.innerHTML = result.svg;
-        })
-        .catch(function () {
-          var figure = target.closest(".diagram");
-          if (figure) {
-            figure.classList.add("is-offline");
-            var details = figure.querySelector(".diagram__source");
-            if (details) details.open = true;
-          }
-        });
-    });
-  }
-
-  if (diagrams.length) {
-    import("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs")
-      .then(function (module) {
-        mermaidLib = module.default;
-        renderDiagrams(false);
-      })
-      .catch(markOffline);
-  }
 })();

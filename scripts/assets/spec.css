@@ -508,33 +508,15 @@ a:hover { color: var(--accent-hover); }
   box-shadow: var(--shadow-sm);
 }
 
-.diagram__canvas {
-  display: flex;
-  justify-content: center;
-  overflow-x: auto;
-}
-.diagram__canvas svg { max-width: 100%; height: auto; }
-
-.diagram__pending {
-  color: var(--text-faint);
-  font-size: var(--step--1);
-  text-align: center;
-  padding: 20px 0;
-}
-
 .diagram__note {
-  display: none;
-  margin-top: 10px;
+  margin: 0 0 10px;
   padding: 10px 12px;
   border-radius: var(--radius-sm);
   background: var(--warn-soft);
   color: var(--warn);
   font-size: var(--step--1);
 }
-.diagram.is-offline .diagram__note { display: block; }
-.diagram.is-offline .diagram__pending { display: none; }
-
-.diagram__source { margin-top: 12px; }
+.diagram__source { margin-top: 10px; }
 .diagram__source summary {
   color: var(--text-faint);
   cursor: pointer;
@@ -626,6 +608,6 @@ a:hover { color: var(--accent-hover); }
   .codeblock, .table-scroll, .diagram, blockquote { break-inside: avoid; page-break-inside: avoid; }
   .table-scroll { overflow: visible; }
   .prose thead th { position: static; }
-  .diagram__source { display: none; }
+  .diagram__note { display: none; }
   a { color: #000; text-decoration: none; }
 }

@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "build:spec": "node scripts/build-spec-html.mjs",
+    "test:docs": "node --test scripts/*.test.mjs",
     "watch:spec": "node scripts/build-spec-html.mjs --watch",
     "serve:spec": "node scripts/serve.mjs"
   },
