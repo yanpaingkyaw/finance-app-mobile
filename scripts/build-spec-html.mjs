@@ -6,9 +6,9 @@
  * produces HTML, so the two can never drift apart. Run `npm run build:spec`
  * after editing the specification.
  *
- * The output has no local dependencies: CSS and JS are inlined, so the file
+ * The output has no runtime dependencies: CSS and JS are inlined, so the file
  * can be opened directly, emailed, or committed as a build artifact. Mermaid
- * is the one exception and is loaded from a CDN with a readable fallback.
+ * diagrams are retained as readable source instead of executing remote code.
  */
 
 import { readFile, writeFile, stat } from "node:fs/promises";
@@ -98,17 +98,12 @@ function convert(markdown) {
         const lang = (token.lang || "").trim().split(/\s+/)[0];
 
         if (lang === "mermaid") {
-          const index = diagrams.length;
           diagrams.push(token.text);
           return [
-            `<figure class="diagram">`,
-            `<div class="diagram__canvas" id="diagram-canvas-${index}">`,
-            `<p class="diagram__pending">Rendering diagram…</p>`,
-            `</div>`,
-            `<p class="diagram__note">Diagram rendering needs the Mermaid library, which could not be loaded. `,
-            `The diagram source is shown below. Run <code>npm run serve:spec</code> and open the page over `,
-            `<code>http://localhost</code> to render it visually.</p>`,
-            `<details class="diagram__source">`,
+            `<figure class="diagram is-source-only">`,
+            `<p class="diagram__note">For supply-chain safety, this self-contained artifact does not execute `,
+            `a remotely hosted Mermaid library. The complete diagram source is preserved below.</p>`,
+            `<details class="diagram__source" open>`,
             `<summary>Diagram source</summary>`,
             codeBlock(token.text, "mermaid"),
             `</details>`,
@@ -241,9 +236,7 @@ const ICONS = {
   up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 19V6M6 12l6-6 6 6"/></svg>'
 };
 
-function page({ title, facts, tocMarkup, body, diagrams, css, js }) {
-  const diagramJson = JSON.stringify(diagrams).replace(/</g, "\\u003c");
-
+function page({ title, facts, tocMarkup, body, css, js }) {
   return `<!DOCTYPE html>
 <html lang="en" data-theme="light">
 <head>
@@ -306,7 +299,6 @@ ${css}
 <div class="scrim" id="scrim"></div>
 <button class="totop" id="totop" type="button" aria-label="Back to top">${ICONS.up}</button>
 
-<script id="diagram-data" type="application/json">${diagramJson}</script>
 <script>
 ${js}
 </script>
@@ -356,7 +348,6 @@ async function build() {
     }),
     tocMarkup,
     body: html,
-    diagrams,
     css,
     js
   });

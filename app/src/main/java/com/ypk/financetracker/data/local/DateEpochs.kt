@@ -33,9 +33,9 @@ internal object DateEpochs {
             LocalDate.parse(value, LOCAL_DATE).toEpochDay()
         } catch (_: DateTimeParseException) {
             // Legacy web timestamps like 2026-01-20T12:00:00.000Z — use local calendar date.
-            val trimmed = value.trim()
-            val datePart = trimmed.take(10)
-            LocalDate.parse(datePart, LOCAL_DATE).toEpochDay()
+            // Parse the complete value so validation and persistence cannot disagree about
+            // arbitrary suffixes, whitespace, or malformed offsets.
+            java.time.OffsetDateTime.parse(value).toLocalDate().toEpochDay()
         }
     }
 

@@ -517,33 +517,15 @@ a:hover { color: var(--accent-hover); }
   box-shadow: var(--shadow-sm);
 }
 
-.diagram__canvas {
-  display: flex;
-  justify-content: center;
-  overflow-x: auto;
-}
-.diagram__canvas svg { max-width: 100%; height: auto; }
-
-.diagram__pending {
-  color: var(--text-faint);
-  font-size: var(--step--1);
-  text-align: center;
-  padding: 20px 0;
-}
-
 .diagram__note {
-  display: none;
-  margin-top: 10px;
+  margin: 0 0 10px;
   padding: 10px 12px;
   border-radius: var(--radius-sm);
   background: var(--warn-soft);
   color: var(--warn);
   font-size: var(--step--1);
 }
-.diagram.is-offline .diagram__note { display: block; }
-.diagram.is-offline .diagram__pending { display: none; }
-
-.diagram__source { margin-top: 12px; }
+.diagram__source { margin-top: 10px; }
 .diagram__source summary {
   color: var(--text-faint);
   cursor: pointer;
@@ -635,7 +617,7 @@ a:hover { color: var(--accent-hover); }
   .codeblock, .table-scroll, .diagram, blockquote { break-inside: avoid; page-break-inside: avoid; }
   .table-scroll { overflow: visible; }
   .prose thead th { position: static; }
-  .diagram__source { display: none; }
+  .diagram__note { display: none; }
   a { color: #000; text-decoration: none; }
 }
 
@@ -686,7 +668,7 @@ a:hover { color: var(--accent-hover); }
         <span>Reading time <b>54 min</b></span>
         <span>Diagrams <b>5</b></span>
         <span>Tables <b>6</b></span>
-        <span>Source updated <b>2026-08-21</b></span>
+        <span>Source updated <b>2026-08-25</b></span>
       </div>
       <article class="prose">
         <h1 id="mini-finance-tracker--android-offline-first-specification">Mini Finance Tracker — Android (Offline-First) Specification</h1>
@@ -937,7 +919,7 @@ effectiveDeficitMinor    = max(0, totalOverspentMinor − carryoverUsedMinor)</c
 <h2 id="7-architecture">7. Architecture<a class="anchor" href="#7-architecture" aria-label="Copy link to this section">#</a></h2>
 <h3 id="71-layers">7.1 Layers<a class="anchor" href="#71-layers" aria-label="Copy link to this section">#</a></h3>
 <p>The app follows a pragmatic Clean Architecture with three layers. The domain layer is pure Kotlin with no Android or Room dependencies, which is what makes the money logic cheaply and reliably testable.</p>
-<figure class="diagram"><div class="diagram__canvas" id="diagram-canvas-0"><p class="diagram__pending">Rendering diagram…</p></div><p class="diagram__note">Diagram rendering needs the Mermaid library, which could not be loaded. The diagram source is shown below. Run <code>npm run serve:spec</code> and open the page over <code>http://localhost</code> to render it visually.</p><details class="diagram__source"><summary>Diagram source</summary><div class="codeblock"><div class="codeblock__bar"><span>mermaid</span><button class="copybtn" type="button">Copy</button></div><pre><code>graph TD
+<figure class="diagram is-source-only"><p class="diagram__note">For supply-chain safety, this self-contained artifact does not execute a remotely hosted Mermaid library. The complete diagram source is preserved below.</p><details class="diagram__source" open><summary>Diagram source</summary><div class="codeblock"><div class="codeblock__bar"><span>mermaid</span><button class="copybtn" type="button">Copy</button></div><pre><code>graph TD
     subgraph P[&quot;Presentation — :app&quot;]
         UI[&quot;Compose Screens&lt;br/&gt;Material 3&quot;]
         VM[&quot;ViewModels&lt;br/&gt;StateFlow&amp;lt;UiState&amp;gt;&quot;]
@@ -1062,7 +1044,7 @@ effectiveDeficitMinor    = max(0, totalOverspentMinor − carryoverUsedMinor)</c
 <hr>
 <h2 id="8-data-model">8. Data model<a class="anchor" href="#8-data-model" aria-label="Copy link to this section">#</a></h2>
 <h3 id="81-entity-relationship-diagram">8.1 Entity relationship diagram<a class="anchor" href="#81-entity-relationship-diagram" aria-label="Copy link to this section">#</a></h3>
-<figure class="diagram"><div class="diagram__canvas" id="diagram-canvas-1"><p class="diagram__pending">Rendering diagram…</p></div><p class="diagram__note">Diagram rendering needs the Mermaid library, which could not be loaded. The diagram source is shown below. Run <code>npm run serve:spec</code> and open the page over <code>http://localhost</code> to render it visually.</p><details class="diagram__source"><summary>Diagram source</summary><div class="codeblock"><div class="codeblock__bar"><span>mermaid</span><button class="copybtn" type="button">Copy</button></div><pre><code>erDiagram
+<figure class="diagram is-source-only"><p class="diagram__note">For supply-chain safety, this self-contained artifact does not execute a remotely hosted Mermaid library. The complete diagram source is preserved below.</p><details class="diagram__source" open><summary>Diagram source</summary><div class="codeblock"><div class="codeblock__bar"><span>mermaid</span><button class="copybtn" type="button">Copy</button></div><pre><code>erDiagram
     CATEGORY ||--o{ TRANSACTION  : &quot;classifies&quot;
     CATEGORY ||--o{ BUDGET_ITEM  : &quot;is planned in&quot;
     BUDGET_MONTH ||--o{ BUDGET_ITEM : &quot;contains&quot;
@@ -1420,7 +1402,7 @@ class EraseAllData { suspend operator fun invoke(): Result&lt;Unit&gt; }</code><
 <h2 id="10-ui-and-user-flows">10. UI and user flows<a class="anchor" href="#10-ui-and-user-flows" aria-label="Copy link to this section">#</a></h2>
 <h3 id="101-navigation">10.1 Navigation<a class="anchor" href="#101-navigation" aria-label="Copy link to this section">#</a></h3>
 <p>Single activity, bottom navigation bar with five destinations matching the reference app, plus Settings reached from the top app bar.</p>
-<figure class="diagram"><div class="diagram__canvas" id="diagram-canvas-2"><p class="diagram__pending">Rendering diagram…</p></div><p class="diagram__note">Diagram rendering needs the Mermaid library, which could not be loaded. The diagram source is shown below. Run <code>npm run serve:spec</code> and open the page over <code>http://localhost</code> to render it visually.</p><details class="diagram__source"><summary>Diagram source</summary><div class="codeblock"><div class="codeblock__bar"><span>mermaid</span><button class="copybtn" type="button">Copy</button></div><pre><code>graph LR
+<figure class="diagram is-source-only"><p class="diagram__note">For supply-chain safety, this self-contained artifact does not execute a remotely hosted Mermaid library. The complete diagram source is preserved below.</p><details class="diagram__source" open><summary>Diagram source</summary><div class="codeblock"><div class="codeblock__bar"><span>mermaid</span><button class="copybtn" type="button">Copy</button></div><pre><code>graph LR
     LAUNCH([Launch]) --&gt; LOCKED{Lock enabled?}
     LOCKED -- No --&gt; DASH
     LOCKED -- Yes --&gt; UNLOCK[Unlock screen&lt;br/&gt;biometric or PIN]
@@ -1522,7 +1504,7 @@ class EraseAllData { suspend operator fun invoke(): Result&lt;Unit&gt; }</code><
 </ul>
 <p>Mockups in <code>assets/option-c-*.png</code> set look-and-feel only. Fields, copy, and behaviour follow this specification, not extra controls the mockups invented (search on Transactions, payment method, profile/notifications rows, donut charts).</p>
 <h3 id="105-rollover-flow">10.5 Rollover flow<a class="anchor" href="#105-rollover-flow" aria-label="Copy link to this section">#</a></h3>
-<figure class="diagram"><div class="diagram__canvas" id="diagram-canvas-3"><p class="diagram__pending">Rendering diagram…</p></div><p class="diagram__note">Diagram rendering needs the Mermaid library, which could not be loaded. The diagram source is shown below. Run <code>npm run serve:spec</code> and open the page over <code>http://localhost</code> to render it visually.</p><details class="diagram__source"><summary>Diagram source</summary><div class="codeblock"><div class="codeblock__bar"><span>mermaid</span><button class="copybtn" type="button">Copy</button></div><pre><code>sequenceDiagram
+<figure class="diagram is-source-only"><p class="diagram__note">For supply-chain safety, this self-contained artifact does not execute a remotely hosted Mermaid library. The complete diagram source is preserved below.</p><details class="diagram__source" open><summary>Diagram source</summary><div class="codeblock"><div class="codeblock__bar"><span>mermaid</span><button class="copybtn" type="button">Copy</button></div><pre><code>sequenceDiagram
     actor U as User
     participant UI as Budgets screen
     participant UC as CloseBudgetMonth
@@ -1628,7 +1610,7 @@ computePoolUsage(overspent = 400, pool = 900) shouldBe
 <hr>
 <h2 id="14-implementation-plan">14. Implementation plan<a class="anchor" href="#14-implementation-plan" aria-label="Copy link to this section">#</a></h2>
 <p>Seven phases. Each ends in a state that builds, tests green, and is manually demonstrable.</p>
-<figure class="diagram"><div class="diagram__canvas" id="diagram-canvas-4"><p class="diagram__pending">Rendering diagram…</p></div><p class="diagram__note">Diagram rendering needs the Mermaid library, which could not be loaded. The diagram source is shown below. Run <code>npm run serve:spec</code> and open the page over <code>http://localhost</code> to render it visually.</p><details class="diagram__source"><summary>Diagram source</summary><div class="codeblock"><div class="codeblock__bar"><span>mermaid</span><button class="copybtn" type="button">Copy</button></div><pre><code>gantt
+<figure class="diagram is-source-only"><p class="diagram__note">For supply-chain safety, this self-contained artifact does not execute a remotely hosted Mermaid library. The complete diagram source is preserved below.</p><details class="diagram__source" open><summary>Diagram source</summary><div class="codeblock"><div class="codeblock__bar"><span>mermaid</span><button class="copybtn" type="button">Copy</button></div><pre><code>gantt
     title Implementation phases
     dateFormat X
     axisFormat %s
@@ -1775,9 +1757,8 @@ computePoolUsage(overspent = 400, pool = 900) shouldBe
 <div class="scrim" id="scrim"></div>
 <button class="totop" id="totop" type="button" aria-label="Back to top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 19V6M6 12l6-6 6 6"/></svg></button>
 
-<script id="diagram-data" type="application/json">["graph TD\n    subgraph P[\"Presentation — :app\"]\n        UI[\"Compose Screens\u003cbr/>Material 3\"]\n        VM[\"ViewModels\u003cbr/>StateFlow&lt;UiState&gt;\"]\n    end\n\n    subgraph D[\"Domain — pure Kotlin, no Android\"]\n        UC[\"Use Cases\"]\n        BM[\"BudgetMath\u003cbr/>pure functions\"]\n        MOD[\"Domain Models\"]\n        REPO[\"Repository Interfaces\"]\n    end\n\n    subgraph DA[\"Data\"]\n        IMPL[\"Repository Implementations\"]\n        DAO[\"Room DAOs\"]\n        DB[(\"Room / SQLite\u003cbr/>app-private\")]\n        DS[\"DataStore\u003cbr/>preferences\"]\n        SEC[\"EncryptedSharedPreferences\u003cbr/>PIN hash\"]\n        BAK[\"Backup Serializer\u003cbr/>kotlinx.serialization\"]\n    end\n\n    UI --> VM\n    VM --> UC\n    UC --> REPO\n    UC --> BM\n    REPO -.implemented by.-> IMPL\n    IMPL --> DAO\n    IMPL --> DS\n    IMPL --> SEC\n    IMPL --> BAK\n    DAO --> DB\n\n    style D fill:#2f7a441a,stroke:#2f7a44\n    style BM fill:#2f7a4438,stroke:#2f7a44,stroke-width:2px","erDiagram\n    CATEGORY ||--o{ TRANSACTION  : \"classifies\"\n    CATEGORY ||--o{ BUDGET_ITEM  : \"is planned in\"\n    BUDGET_MONTH ||--o{ BUDGET_ITEM : \"contains\"\n\n    CATEGORY {\n        TEXT    id PK\n        TEXT    name\n        TEXT    type \"INCOME | EXPENSE\"\n        INTEGER isSeed \"0 | 1\"\n        INTEGER createdAt \"epoch millis\"\n        INTEGER updatedAt \"epoch millis\"\n    }\n\n    TRANSACTION {\n        TEXT    id PK\n        INTEGER amountMinor \"> 0\"\n        TEXT    type \"derived from category\"\n        INTEGER dateEpochDay\n        TEXT    note \"nullable, max 200\"\n        TEXT    categoryId FK\n        INTEGER createdAt\n        INTEGER updatedAt\n    }\n\n    BUDGET_MONTH {\n        TEXT    id PK\n        TEXT    yearMonth UK \"YYYY-MM\"\n        INTEGER carryoverPoolMinor \"default 0\"\n        INTEGER closedAt \"nullable\"\n        INTEGER createdAt\n        INTEGER updatedAt\n    }\n\n    BUDGET_ITEM {\n        TEXT    id PK\n        TEXT    budgetMonthId FK\n        TEXT    categoryId FK\n        INTEGER plannedMinor \">= 0\"\n        INTEGER createdAt\n        INTEGER updatedAt\n    }","graph LR\n    LAUNCH([Launch]) --> LOCKED{Lock enabled?}\n    LOCKED -- No --> DASH\n    LOCKED -- Yes --> UNLOCK[Unlock screen\u003cbr/>biometric or PIN]\n    UNLOCK -- success --> DASH\n\n    DASH[Dashboard] \u003c--> TXN[Transactions]\n    TXN \u003c--> CAT[Categories]\n    CAT \u003c--> BUD[Budgets]\n    BUD \u003c--> REP[Reports]\n\n    DASH --> SET[Settings]\n    SET --> EXPORT[Export backup]\n    SET --> IMPORT[Import backup]\n    SET --> LOCKCFG[Lock settings]\n    SET --> ERASE[Erase all data]\n\n    DASH -. FAB .-> TXNADD[Add transaction sheet]\n    TXN -. FAB .-> TXNADD","sequenceDiagram\n    actor U as User\n    participant UI as Budgets screen\n    participant UC as CloseBudgetMonth\n    participant R as BudgetRepository\n    participant M as BudgetMath\n    participant DB as Room\n\n    U->>UI: Tap \"Close Month\" (2026-01)\n    UI->>U: Confirm dialog\n    U->>UI: Confirm\n    UI->>UC: invoke(2026-01)\n    UC->>R: closeMonth(2026-01)\n\n    rect rgba(47, 122, 68, 0.14)\n    note over R,DB: Single database transaction\n    R->>DB: UPDATE budget_months SET closedAt = now WHERE yearMonth = '2026-01'\n    R->>DB: SELECT budget items + grouped spend for 2026-01\n    R->>M: summarize(planned, spent, pool)\n    M-->>R: BudgetSummary\n    R->>M: nextMonthPool(summary)\n    M-->>R: totalUnused + carryoverRemaining\n    R->>DB: INSERT budget_months (2026-02, carryoverPoolMinor = pool)\n    R->>DB: INSERT budget_items copied from 2026-01\n    end\n\n    R-->>UC: CloseMonthResult(closed = 2026-01, next = 2026-02)\n    UC-->>UI: Success\n    UI->>U: Snackbar \"January closed. 35,000 MMK rolled into February.\"","gantt\n    title Implementation phases\n    dateFormat X\n    axisFormat %s\n    section Foundation\n    P1 Project scaffold        :p1, 0, 2\n    P2 Data layer              :p2, after p1, 3\n    section Core domain\n    P3 Budget engine           :p3, after p2, 3\n    section Features\n    P4 Transactions & categories :p4, after p3, 3\n    P5 Budgets & dashboard     :p5, after p4, 3\n    P6 Reports & charts        :p6, after p5, 2\n    section Hardening\n    P7 Lock, backup, polish    :p7, after p6, 3"]</script>
 <script>
-/* Specification reader behaviour: theme, navigation, scroll-spy, diagrams. */
+/* Specification reader behaviour: theme, navigation, and scroll-spy. */
 (function () {
   "use strict";
 
@@ -1816,7 +1797,6 @@ computePoolUsage(overspent = 400, pool = 900) shouldBe
       var next = currentTheme() === "dark" ? "light" : "dark";
       try { localStorage.setItem(THEME_KEY, next); } catch (e) { /* private mode */ }
       applyTheme(next);
-      renderDiagrams(true);
     });
   }
 
@@ -2038,73 +2018,6 @@ computePoolUsage(overspent = 400, pool = 900) shouldBe
     });
   });
 
-  /* ------------------------------------------------------------------ diagrams */
-
-  var dataNode = doc.getElementById("diagram-data");
-  var diagrams = [];
-  try {
-    diagrams = dataNode ? JSON.parse(dataNode.textContent) : [];
-  } catch (e) {
-    diagrams = [];
-  }
-
-  var mermaidLib = null;
-  var mermaidFailed = false;
-
-  function markOffline() {
-    mermaidFailed = true;
-    Array.prototype.forEach.call(doc.querySelectorAll(".diagram"), function (figure) {
-      figure.classList.add("is-offline");
-      var details = figure.querySelector(".diagram__source");
-      if (details) details.open = true;
-    });
-  }
-
-  function renderDiagrams(isRerender) {
-    if (!diagrams.length || mermaidFailed) return;
-    if (!mermaidLib) return;
-
-    var theme = currentTheme() === "dark" ? "dark" : "default";
-    mermaidLib.initialize({
-      startOnLoad: false,
-      theme: theme,
-      securityLevel: "strict",
-      fontFamily: getComputedStyle(root).getPropertyValue("--font-sans") || "sans-serif",
-      flowchart: { curve: "basis", useMaxWidth: true },
-      er: { useMaxWidth: true },
-      sequence: { useMaxWidth: true },
-      gantt: { useMaxWidth: true }
-    });
-
-    diagrams.forEach(function (source, index) {
-      var target = doc.getElementById("diagram-canvas-" + index);
-      if (!target) return;
-      if (isRerender) target.innerHTML = "";
-
-      mermaidLib
-        .render("mermaid-svg-" + index + "-" + (isRerender ? Date.now() : "0"), source)
-        .then(function (result) {
-          target.innerHTML = result.svg;
-        })
-        .catch(function () {
-          var figure = target.closest(".diagram");
-          if (figure) {
-            figure.classList.add("is-offline");
-            var details = figure.querySelector(".diagram__source");
-            if (details) details.open = true;
-          }
-        });
-    });
-  }
-
-  if (diagrams.length) {
-    import("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs")
-      .then(function (module) {
-        mermaidLib = module.default;
-        renderDiagrams(false);
-      })
-      .catch(markOffline);
-  }
 })();
 
 </script>

@@ -5,13 +5,16 @@ import com.ypk.financetracker.data.security.PinStore
 import com.ypk.financetracker.di.IoDispatcher
 import com.ypk.financetracker.domain.error.DomainError
 import com.ypk.financetracker.domain.error.Result
+import com.ypk.financetracker.domain.model.PinThrottleState
 import com.ypk.financetracker.domain.model.ThemeMode
 import com.ypk.financetracker.domain.repository.SettingsRepository
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 
 @Singleton
@@ -27,7 +30,8 @@ class SettingsRepositoryImpl @Inject constructor(
 
     override val biometricEnabled: Flow<Boolean> = settingsDataStore.biometricEnabled
 
-    override val hasPin: Flow<Boolean> = lockEnabled.map { pinStore.hasPin() }
+    private val hasPinState = MutableStateFlow(pinStore.hasPin())
+    override val hasPin: Flow<Boolean> = hasPinState.asStateFlow()
 
     override suspend fun setThemeMode(mode: ThemeMode) {
         withContext(ioDispatcher) {
@@ -37,10 +41,10 @@ class SettingsRepositoryImpl @Inject constructor(
 
     override suspend fun setLockEnabled(enabled: Boolean) {
         withContext(ioDispatcher) {
-            settingsDataStore.setLockEnabled(enabled)
             if (!enabled) {
                 settingsDataStore.setBiometricEnabled(false)
             }
+            settingsDataStore.setLockEnabled(enabled)
         }
     }
 
@@ -51,9 +55,8 @@ class SettingsRepositoryImpl @Inject constructor(
     }
 
     override suspend fun setPin(pin: CharArray): Result<Unit> = withContext(ioDispatcher) {
-        val digits = pin.concatToString()
         try {
-            if (digits.length != 6 || digits.any { !it.isDigit() }) {
+            if (pin.size != 6 || pin.any { it !in '0'..'9' }) {
                 return@withContext Result.Failure(
                     DomainError.Validation(
                         field = "pin",
@@ -61,11 +64,14 @@ class SettingsRepositoryImpl @Inject constructor(
                     ),
                 )
             }
-            pinStore.setPin(pin.copyOf())
-            settingsDataStore.setLockEnabled(true)
-            Result.Success(Unit)
-        } catch (t: Throwable) {
-            Result.Failure(DomainError.Unexpected(t))
+            mutatePinAndPublish(
+                mutatePin = { pinStore.setPin(pin.copyOf()) },
+                publishPresence = { hasPinState.value = true },
+                persistSettings = {
+                    settingsDataStore.setBiometricEnabled(false)
+                    settingsDataStore.setLockEnabled(true)
+                },
+            )
         } finally {
             pin.fill('\u0000')
         }
@@ -80,17 +86,48 @@ class SettingsRepositoryImpl @Inject constructor(
     }
 
     override suspend fun clearPin(): Result<Unit> = withContext(ioDispatcher) {
-        try {
-            pinStore.clearPin()
-            settingsDataStore.setLockEnabled(false)
-            settingsDataStore.setBiometricEnabled(false)
-            Result.Success(Unit)
-        } catch (t: Throwable) {
-            Result.Failure(DomainError.Unexpected(t))
-        }
+        mutatePinAndPublish(
+            mutatePin = pinStore::clearPin,
+            publishPresence = { hasPinState.value = false },
+            persistSettings = {
+                settingsDataStore.setBiometricEnabled(false)
+                settingsDataStore.setLockEnabled(false)
+            },
+        )
     }
 
     override suspend fun hasPinStored(): Boolean = withContext(ioDispatcher) {
         pinStore.hasPin()
     }
+
+    override suspend fun getPinThrottleState(nowEpochMillis: Long): PinThrottleState =
+        withContext(ioDispatcher) { pinStore.getThrottleState(nowEpochMillis) }
+
+    override suspend fun recordFailedPinAttempt(nowEpochMillis: Long): PinThrottleState =
+        withContext(ioDispatcher) { pinStore.recordFailedAttempt(nowEpochMillis) }
+
+    override suspend fun clearPinThrottle() {
+        withContext(ioDispatcher) { pinStore.clearThrottleState() }
+    }
+}
+
+/** Converts recoverable repository exceptions while preserving structured cancellation and errors. */
+internal inline fun captureRepositoryFailure(block: () -> Unit): Result<Unit> = try {
+    block()
+    Result.Success(Unit)
+} catch (cancelled: CancellationException) {
+    throw cancelled
+} catch (exception: Exception) {
+    Result.Failure(DomainError.Unexpected(exception))
+}
+
+/** Publishes secure PIN presence before a later suspendable settings write can fail or cancel. */
+internal inline fun mutatePinAndPublish(
+    mutatePin: () -> Unit,
+    publishPresence: () -> Unit,
+    persistSettings: () -> Unit,
+): Result<Unit> = captureRepositoryFailure {
+    mutatePin()
+    publishPresence()
+    persistSettings()
 }

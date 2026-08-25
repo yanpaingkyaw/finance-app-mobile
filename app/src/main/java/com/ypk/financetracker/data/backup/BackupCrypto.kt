@@ -16,17 +16,29 @@ import javax.inject.Singleton
 @Singleton
 class BackupCrypto @Inject constructor() {
 
-    fun encrypt(plaintext: ByteArray, passphrase: CharArray): EncryptedPayload {
-        val salt = ByteArray(SALT_BYTES).also { SecureRandom().nextBytes(it) }
-        val iv = ByteArray(IV_BYTES).also { SecureRandom().nextBytes(it) }
-        val keyBytes = deriveKey(passphrase, salt)
+    fun encrypt(
+        plaintext: ByteArray,
+        passphrase: CharArray,
+        associatedData: ByteArray? = null,
+    ): EncryptedPayload {
+        var salt = ByteArray(0)
+        var iv = ByteArray(0)
+        var keyBytes = ByteArray(0)
         return try {
+            BackupSecurityPolicy.validateExportPassphrase(passphrase)
+            if (plaintext.size > BackupSecurityPolicy.MAX_DECRYPTED_PAYLOAD_BYTES) {
+                throw BackupValidationException("data")
+            }
+            salt = ByteArray(SALT_BYTES).also { SecureRandom().nextBytes(it) }
+            iv = ByteArray(IV_BYTES).also { SecureRandom().nextBytes(it) }
+            keyBytes = deriveKey(passphrase, salt)
             val cipher = Cipher.getInstance(CIPHER_ALGORITHM)
             cipher.init(
                 Cipher.ENCRYPT_MODE,
                 SecretKeySpec(keyBytes, "AES"),
                 GCMParameterSpec(TAG_BITS, iv),
             )
+            associatedData?.let(cipher::updateAAD)
             val ciphertext = cipher.doFinal(plaintext)
             EncryptedPayload(
                 saltBase64 = Base64.getEncoder().encodeToString(salt),
@@ -48,18 +60,32 @@ class BackupCrypto @Inject constructor() {
         ivBase64: String,
         iterations: Int,
         passphrase: CharArray,
+        associatedData: ByteArray? = null,
     ): ByteArray {
-        val salt = Base64.getDecoder().decode(saltBase64)
-        val iv = Base64.getDecoder().decode(ivBase64)
-        val ciphertext = Base64.getDecoder().decode(payloadBase64)
-        val keyBytes = deriveKey(passphrase, salt, iterations)
+        var salt = ByteArray(0)
+        var iv = ByteArray(0)
+        var ciphertext = ByteArray(0)
+        var keyBytes = ByteArray(0)
         return try {
+            BackupSecurityPolicy.validateImportPassphrase(passphrase)
+            if (iterations != ITERATIONS) {
+                throw BackupValidationException("kdf.iterations")
+            }
+            salt = BackupSecurityPolicy.decodeBase64Exact(
+                saltBase64,
+                SALT_BYTES,
+                "kdf.saltBase64",
+            )
+            iv = BackupSecurityPolicy.decodeBase64Exact(ivBase64, IV_BYTES, "cipher.ivBase64")
+            ciphertext = BackupSecurityPolicy.decodePayloadBase64(payloadBase64)
+            keyBytes = deriveKey(passphrase, salt, iterations)
             val cipher = Cipher.getInstance(CIPHER_ALGORITHM)
             cipher.init(
                 Cipher.DECRYPT_MODE,
                 SecretKeySpec(keyBytes, "AES"),
                 GCMParameterSpec(TAG_BITS, iv),
             )
+            associatedData?.let(cipher::updateAAD)
             cipher.doFinal(ciphertext)
         } finally {
             passphrase.fill('\u0000')
@@ -98,6 +124,7 @@ class BackupCrypto @Inject constructor() {
         const val SALT_BYTES = 16
         const val IV_BYTES = 12
         const val TAG_BITS = 128
+        const val TAG_BYTES = TAG_BITS / 8
         const val KEY_BITS = 256
     }
 }

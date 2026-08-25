@@ -33,6 +33,7 @@ data class SettingsUiState(
     val showEnablePin: Boolean = false,
     val showDisablePin: Boolean = false,
     val showChangePin: Boolean = false,
+    val showEnableBiometric: Boolean = false,
     val showExport: Boolean = false,
     val showImport: Boolean = false,
     val showErase: Boolean = false,
@@ -53,6 +54,7 @@ class SettingsViewModel @Inject constructor(
     private val showEnablePin = MutableStateFlow(false)
     private val showDisablePin = MutableStateFlow(false)
     private val showChangePin = MutableStateFlow(false)
+    private val showEnableBiometric = MutableStateFlow(false)
     private val showExport = MutableStateFlow(false)
     private val showImport = MutableStateFlow(false)
     private val showErase = MutableStateFlow(false)
@@ -77,8 +79,19 @@ class SettingsViewModel @Inject constructor(
             showImport = importDialog,
         )
     }.let { flagsFlow ->
-        combine(flagsFlow, showErase, eraseConfirmText, isBusy) { flags, erase, eraseText, busy ->
-            flags.copy(showErase = erase, eraseConfirmText = eraseText, isBusy = busy)
+        combine(
+            flagsFlow,
+            showEnableBiometric,
+            showErase,
+            eraseConfirmText,
+            isBusy,
+        ) { flags, enableBiometric, erase, eraseText, busy ->
+            flags.copy(
+                showEnableBiometric = enableBiometric,
+                showErase = erase,
+                eraseConfirmText = eraseText,
+                isBusy = busy,
+            )
         }
     }
 
@@ -97,6 +110,7 @@ class SettingsViewModel @Inject constructor(
             showEnablePin = dialogs.showEnablePin,
             showDisablePin = dialogs.showDisablePin,
             showChangePin = dialogs.showChangePin,
+            showEnableBiometric = dialogs.showEnableBiometric,
             showExport = dialogs.showExport,
             showImport = dialogs.showImport,
             showErase = dialogs.showErase,
@@ -142,6 +156,7 @@ class SettingsViewModel @Inject constructor(
         showEnablePin.value = false
         showDisablePin.value = false
         showChangePin.value = false
+        showEnableBiometric.value = false
         showExport.value = false
         showImport.value = false
         showErase.value = false
@@ -153,7 +168,7 @@ class SettingsViewModel @Inject constructor(
 
     fun enablePin(pin: CharArray, confirm: CharArray) {
         viewModelScope.launch {
-            if (pin.size != 6 || !pin.all { it.isDigit() }) {
+            if (!isValidPin(pin)) {
                 eventsChannel.send(UiEvent.Snackbar(UiText.Resource(R.string.settings_pin_length)))
                 pin.fill('\u0000')
                 confirm.fill('\u0000')
@@ -167,7 +182,6 @@ class SettingsViewModel @Inject constructor(
             }
             when (val result = settingsRepository.setPin(pin)) {
                 is Result.Success -> {
-                    settingsRepository.setLockEnabled(true)
                     showEnablePin.value = false
                     eventsChannel.send(UiEvent.Snackbar(UiText.Resource(R.string.settings_lock_enabled)))
                 }
@@ -180,30 +194,36 @@ class SettingsViewModel @Inject constructor(
 
     fun disablePin(pin: CharArray) {
         viewModelScope.launch {
-            if (!settingsRepository.verifyPin(pin)) {
-                eventsChannel.send(UiEvent.Snackbar(UiText.Resource(R.string.settings_pin_incorrect)))
+            val verificationError = verifyPinWithThrottle(pin)
+            if (verificationError != null) {
+                eventsChannel.send(UiEvent.Snackbar(verificationError))
                 pin.fill('\u0000')
                 return@launch
             }
-            settingsRepository.setLockEnabled(false)
-            settingsRepository.clearPin()
-            settingsRepository.setBiometricEnabled(false)
-            showDisablePin.value = false
-            eventsChannel.send(UiEvent.Snackbar(UiText.Resource(R.string.settings_lock_disabled)))
+            when (val result = settingsRepository.clearPin()) {
+                is Result.Success -> {
+                    showDisablePin.value = false
+                    eventsChannel.send(
+                        UiEvent.Snackbar(UiText.Resource(R.string.settings_lock_disabled)),
+                    )
+                }
+                is Result.Failure -> eventsChannel.send(UiEvent.Snackbar(result.error.toUiText()))
+            }
             pin.fill('\u0000')
         }
     }
 
     fun changePin(current: CharArray, next: CharArray, confirm: CharArray) {
         viewModelScope.launch {
-            if (!settingsRepository.verifyPin(current)) {
-                eventsChannel.send(UiEvent.Snackbar(UiText.Resource(R.string.settings_pin_incorrect)))
+            val verificationError = verifyPinWithThrottle(current)
+            if (verificationError != null) {
+                eventsChannel.send(UiEvent.Snackbar(verificationError))
                 current.fill('\u0000')
                 next.fill('\u0000')
                 confirm.fill('\u0000')
                 return@launch
             }
-            if (next.size != 6 || !next.all { it.isDigit() }) {
+            if (!isValidPin(next)) {
                 eventsChannel.send(UiEvent.Snackbar(UiText.Resource(R.string.settings_pin_length)))
                 current.fill('\u0000')
                 next.fill('\u0000')
@@ -232,11 +252,31 @@ class SettingsViewModel @Inject constructor(
 
     fun setBiometric(enabled: Boolean) {
         viewModelScope.launch {
-            if (enabled && !uiState.value.lockEnabled) {
+            if (!enabled) {
+                showEnableBiometric.value = false
+                settingsRepository.setBiometricEnabled(false)
+                return@launch
+            }
+            if (!uiState.value.lockEnabled || !settingsRepository.hasPinStored()) {
                 eventsChannel.send(UiEvent.Snackbar(UiText.Resource(R.string.settings_biometric_needs_lock)))
                 return@launch
             }
-            settingsRepository.setBiometricEnabled(enabled)
+            showEnableBiometric.value = true
+        }
+    }
+
+    fun confirmEnableBiometric(pin: CharArray) {
+        viewModelScope.launch {
+            val verificationError = verifyPinWithThrottle(pin)
+            if (verificationError != null) {
+                eventsChannel.send(UiEvent.Snackbar(verificationError))
+                return@launch
+            }
+            settingsRepository.setBiometricEnabled(true)
+            showEnableBiometric.value = false
+            eventsChannel.send(
+                UiEvent.Snackbar(UiText.Resource(R.string.settings_biometric_enabled)),
+            )
         }
     }
 
@@ -290,9 +330,21 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun erase() {
+    fun erase(pin: CharArray? = null) {
         if (eraseConfirmText.value != "DELETE") return
         viewModelScope.launch {
+            if (settingsRepository.hasPinStored()) {
+                val suppliedPin = pin ?: return@launch
+                val verificationError = verifyPinWithThrottle(suppliedPin)
+                if (verificationError != null) {
+                    suppliedPin.fill('\u0000')
+                    eventsChannel.send(UiEvent.Snackbar(verificationError))
+                    return@launch
+                }
+                suppliedPin.fill('\u0000')
+            } else {
+                pin?.fill('\u0000')
+            }
             isBusy.value = true
             when (val result = eraseAllData()) {
                 is Result.Success -> {
@@ -306,10 +358,41 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    /** Returns null on success or the user-facing throttle/authentication error on failure. */
+    private suspend fun verifyPinWithThrottle(pin: CharArray): UiText? {
+        try {
+            val now = System.currentTimeMillis()
+            val current = settingsRepository.getPinThrottleState(now)
+            val remaining = current.remainingSeconds(now)
+            if (remaining > 0) {
+                return UiText.Resource(R.string.lock_cooldown, listOf(remaining))
+            }
+            if (!settingsRepository.verifyPin(pin)) {
+                val updated = settingsRepository.recordFailedPinAttempt(System.currentTimeMillis())
+                val updatedRemaining = updated.remainingSeconds(System.currentTimeMillis())
+                return if (updatedRemaining > 0) {
+                    UiText.Resource(R.string.lock_cooldown, listOf(updatedRemaining))
+                } else {
+                    UiText.Resource(R.string.settings_pin_incorrect)
+                }
+            }
+            settingsRepository.clearPinThrottle()
+            return null
+        } finally {
+            pin.fill('\u0000')
+        }
+    }
+
+    companion object {
+        fun isValidPin(pin: CharArray): Boolean =
+            pin.size == 6 && pin.all { it in '0'..'9' }
+    }
+
     private data class DialogFlags(
         val showEnablePin: Boolean = false,
         val showDisablePin: Boolean = false,
         val showChangePin: Boolean = false,
+        val showEnableBiometric: Boolean = false,
         val showExport: Boolean = false,
         val showImport: Boolean = false,
         val showErase: Boolean = false,

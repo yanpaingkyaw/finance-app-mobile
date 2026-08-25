@@ -2,7 +2,6 @@ package com.ypk.financetracker.ui.lock
 
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG
-import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK
 import androidx.biometric.BiometricPrompt
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -61,8 +60,7 @@ fun LockScreen(
             false
         } else {
             val manager = BiometricManager.from(activity)
-            val authenticators = BIOMETRIC_STRONG or BIOMETRIC_WEAK
-            manager.canAuthenticate(authenticators) == BiometricManager.BIOMETRIC_SUCCESS
+            manager.canAuthenticate(BIOMETRIC_STRONG) == BiometricManager.BIOMETRIC_SUCCESS
         }
     }
     val showBiometric = state.biometricEnabled && biometricEnrolled && activity != null
@@ -89,7 +87,7 @@ fun LockScreen(
             .setTitle(host.getString(R.string.lock_biometric_title))
             .setSubtitle(host.getString(R.string.lock_biometric_subtitle))
             .setNegativeButtonText(host.getString(R.string.action_use_pin))
-            .setAllowedAuthenticators(BIOMETRIC_STRONG or BIOMETRIC_WEAK)
+            .setAllowedAuthenticators(BIOMETRIC_STRONG)
             .build()
         prompt.authenticate(info)
     }

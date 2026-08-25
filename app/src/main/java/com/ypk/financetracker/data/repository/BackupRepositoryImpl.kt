@@ -13,7 +13,9 @@ import com.ypk.financetracker.data.backup.BackupDataDto
 import com.ypk.financetracker.data.backup.BackupDto
 import com.ypk.financetracker.data.backup.BackupKdfDto
 import com.ypk.financetracker.data.backup.BackupSerializer
+import com.ypk.financetracker.data.backup.BackupSecurityPolicy
 import com.ypk.financetracker.data.backup.BackupTransactionDto
+import com.ypk.financetracker.data.backup.BackupValidationException
 import com.ypk.financetracker.data.local.DateEpochs
 import com.ypk.financetracker.data.local.FinanceDatabase
 import com.ypk.financetracker.data.local.dao.BudgetItemDao
@@ -37,6 +39,7 @@ import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 
@@ -62,7 +65,7 @@ class BackupRepositoryImpl @Inject constructor(
             val target = Uri.parse(targetUri)
             val data = snapshotData()
             val exportedAt = OffsetDateTime.now().format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
-            val document: BackupDto = if (passphrase.isNullOrEmpty()) {
+            val document: BackupDto = if (passphrase == null) {
                 BackupDto(
                     schemaVersion = BACKUP_SCHEMA_VERSION,
                     appVersion = appVersion,
@@ -73,7 +76,22 @@ class BackupRepositoryImpl @Inject constructor(
                 )
             } else {
                 val plaintext = serializer.encodeData(data).encodeToByteArray()
-                val encrypted = crypto.encrypt(plaintext, passphrase.toCharArray())
+                val associatedData = BackupSecurityPolicy.backupAad(
+                    schemaVersion = BACKUP_SCHEMA_VERSION,
+                    appVersion = appVersion,
+                    exportedAt = exportedAt,
+                    currency = "MMK",
+                )
+                val encrypted = try {
+                    crypto.encrypt(
+                        plaintext = plaintext,
+                        passphrase = passphrase.toCharArray(),
+                        associatedData = associatedData,
+                    )
+                } finally {
+                    plaintext.fill(0)
+                    associatedData.fill(0)
+                }
                 BackupDto(
                     schemaVersion = BACKUP_SCHEMA_VERSION,
                     appVersion = appVersion,
@@ -89,6 +107,7 @@ class BackupRepositoryImpl @Inject constructor(
                         algorithm = BackupCrypto.CIPHER_ALGORITHM,
                         ivBase64 = encrypted.ivBase64,
                         tagBits = BackupCrypto.TAG_BITS,
+                        aadVersion = BackupSecurityPolicy.AAD_VERSION,
                     ),
                     payloadBase64 = encrypted.payloadBase64,
                 )
@@ -101,8 +120,21 @@ class BackupRepositoryImpl @Inject constructor(
                 DomainError.Validation(field = "target", reason = "Unable to open export destination"),
             )
             Result.Success(Unit)
-        } catch (t: Throwable) {
-            Result.Failure(DomainError.Unexpected(t))
+        } catch (validation: BackupValidationException) {
+            Result.Failure(
+                DomainError.Validation(
+                    field = validation.field,
+                    reason = if (validation.field == "passphrase") {
+                        "Encrypted backups require a passphrase of ${BackupSecurityPolicy.MIN_EXPORT_PASSPHRASE_LENGTH}–${BackupSecurityPolicy.MAX_PASSPHRASE_LENGTH} characters"
+                    } else {
+                        "Backup data exceeds a supported security limit"
+                    },
+                ),
+            )
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (exception: Exception) {
+            Result.Failure(DomainError.Unexpected(exception))
         }
     }
 
@@ -113,19 +145,21 @@ class BackupRepositoryImpl @Inject constructor(
     ): Result<ImportSummary> = withContext(ioDispatcher) {
         try {
             val source = Uri.parse(sourceUri)
-            val raw = readUriCapped(source)
-                ?: return@withContext Result.Failure(
-                    DomainError.Validation(field = "source", reason = "Unable to read import file"),
-                )
-            if (raw.size > MAX_BACKUP_BYTES) {
+            val raw = try {
+                readUriCapped(source)
+            } catch (_: BackupTooLargeException) {
                 return@withContext Result.Failure(
                     DomainError.Validation(field = "source", reason = "Backup exceeds 50 MB limit"),
                 )
-            }
+            } ?: return@withContext Result.Failure(
+                DomainError.Validation(field = "source", reason = "Unable to read import file"),
+            )
             val text = raw.decodeToString()
             val envelope = try {
                 serializer.decode(text)
-            } catch (_: Throwable) {
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
                 return@withContext Result.Failure(DomainError.InvalidBackupFile)
             }
 
@@ -133,28 +167,43 @@ class BackupRepositoryImpl @Inject constructor(
                 return@withContext Result.Failure(DomainError.UnsupportedBackupVersion)
             }
 
+            try {
+                BackupSecurityPolicy.validateEnvelope(envelope)
+            } catch (_: BackupValidationException) {
+                return@withContext Result.Failure(DomainError.InvalidBackupFile)
+            }
+
             val data = try {
                 resolveData(envelope, passphrase)
             } catch (_: BackupValidationException) {
                 return@withContext Result.Failure(DomainError.InvalidBackupFile)
-            } catch (_: Throwable) {
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
                 return@withContext Result.Failure(DomainError.InvalidBackupFile)
             }
 
-            val validationError = validateData(data)
-            if (validationError != null) {
-                return@withContext Result.Failure(validationError)
+            try {
+                BackupSecurityPolicy.validateData(data)
+            } catch (_: BackupValidationException) {
+                return@withContext Result.Failure(DomainError.InvalidBackupFile)
             }
 
-            val summary = db.withTransaction {
-                when (mode) {
-                    ImportMode.REPLACE -> importReplace(data)
-                    ImportMode.MERGE -> importMerge(data)
+            val summary = try {
+                db.withTransaction {
+                    when (mode) {
+                        ImportMode.REPLACE -> importReplace(data)
+                        ImportMode.MERGE -> importMerge(data)
+                    }
                 }
+            } catch (_: BackupValidationException) {
+                return@withContext Result.Failure(DomainError.InvalidBackupFile)
             }
             Result.Success(summary)
-        } catch (t: Throwable) {
-            Result.Failure(DomainError.Unexpected(t))
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (exception: Exception) {
+            Result.Failure(DomainError.Unexpected(exception))
         }
     }
 
@@ -164,8 +213,10 @@ class BackupRepositoryImpl @Inject constructor(
                 db.eraseAllAndReseed()
             }
             Result.Success(Unit)
-        } catch (t: Throwable) {
-            Result.Failure(DomainError.Unexpected(t))
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (exception: Exception) {
+            Result.Failure(DomainError.Unexpected(exception))
         }
     }
 
@@ -224,52 +275,34 @@ class BackupRepositoryImpl @Inject constructor(
         if (!envelope.encrypted) {
             return envelope.data ?: throw BackupValidationException("data")
         }
-        if (passphrase.isNullOrEmpty()) {
+        if (passphrase == null) {
             throw BackupValidationException("passphrase")
         }
         val kdf = envelope.kdf ?: throw BackupValidationException("kdf")
         val cipher = envelope.cipher ?: throw BackupValidationException("cipher")
         val payload = envelope.payloadBase64 ?: throw BackupValidationException("payloadBase64")
-        val plaintext = crypto.decrypt(
-            payloadBase64 = payload,
-            saltBase64 = kdf.saltBase64,
-            ivBase64 = cipher.ivBase64,
-            iterations = kdf.iterations,
-            passphrase = passphrase.toCharArray(),
-        )
-        return serializer.decodeData(plaintext.decodeToString())
-    }
-
-    private fun validateData(data: BackupDataDto): DomainError? {
-        for (c in data.categories) {
-            if (c.id.isBlank()) return DomainError.InvalidBackupFile
-            if (c.type != "INCOME" && c.type != "EXPENSE") return DomainError.InvalidBackupFile
-            if (c.name.isBlank() || c.name.length > 50) return DomainError.InvalidBackupFile
+        val associatedData = if (cipher.aadVersion == BackupSecurityPolicy.AAD_VERSION) {
+            BackupSecurityPolicy.backupAad(envelope)
+        } else {
+            null
         }
-        val categoryIds = data.categories.map { it.id }.toSet()
-        for (t in data.transactions) {
-            if (t.id.isBlank()) return DomainError.InvalidBackupFile
-            if (t.amountMinor <= 0L) return DomainError.InvalidBackupFile
-            if (t.categoryId !in categoryIds) return DomainError.InvalidBackupFile
-            try {
-                DateEpochs.parseBackupDate(t.date)
-            } catch (_: Throwable) {
-                return DomainError.InvalidBackupFile
-            }
+        val plaintext = try {
+            crypto.decrypt(
+                payloadBase64 = payload,
+                saltBase64 = kdf.saltBase64,
+                ivBase64 = cipher.ivBase64,
+                iterations = kdf.iterations,
+                passphrase = passphrase.toCharArray(),
+                associatedData = associatedData,
+            )
+        } finally {
+            associatedData?.fill(0)
         }
-        val monthIds = data.budgetMonths.map { it.id }.toSet()
-        for (m in data.budgetMonths) {
-            if (m.id.isBlank()) return DomainError.InvalidBackupFile
-            if (!DateEpochs.isValidYearMonth(m.yearMonth)) return DomainError.InvalidBackupFile
-            if (m.carryoverPoolMinor < 0L) return DomainError.InvalidBackupFile
+        return try {
+            serializer.decodeData(plaintext.decodeToString())
+        } finally {
+            plaintext.fill(0)
         }
-        for (i in data.budgetItems) {
-            if (i.id.isBlank()) return DomainError.InvalidBackupFile
-            if (i.budgetMonthId !in monthIds) return DomainError.InvalidBackupFile
-            if (i.categoryId !in categoryIds) return DomainError.InvalidBackupFile
-            if (i.plannedMinor < 0L) return DomainError.InvalidBackupFile
-        }
-        return null
     }
 
     private suspend fun importReplace(data: BackupDataDto): ImportSummary {
@@ -295,6 +328,11 @@ class BackupRepositoryImpl @Inject constructor(
         for (c in data.categories) {
             val existingById = categoryDao.getById(c.id)
             if (existingById != null) {
+                BackupSecurityPolicy.validateCategoryMergeCollision(
+                    imported = c,
+                    existingName = existingById.name,
+                    existingType = existingById.type,
+                )
                 idRemap[c.id] = existingById.id
                 skipped++
                 continue
@@ -344,9 +382,16 @@ class BackupRepositoryImpl @Inject constructor(
 
         var budgetMonthsInserted = 0
         for (m in data.budgetMonths) {
-            if (budgetMonthDao.getByYearMonth(m.yearMonth) != null ||
-                budgetMonthDao.getById(m.id) != null
-            ) {
+            val existingById = budgetMonthDao.getById(m.id)
+            if (existingById != null) {
+                BackupSecurityPolicy.validateBudgetMonthMergeCollision(
+                    imported = m,
+                    existingYearMonth = existingById.yearMonth,
+                )
+                skipped++
+                continue
+            }
+            if (budgetMonthDao.getByYearMonth(m.yearMonth) != null) {
                 skipped++
                 continue
             }
@@ -365,16 +410,38 @@ class BackupRepositoryImpl @Inject constructor(
 
         val monthIdRemap = mutableMapOf<String, String>()
         for (m in data.budgetMonths) {
-            val byYm = budgetMonthDao.getByYearMonth(m.yearMonth)
-            monthIdRemap[m.id] = byYm?.id ?: m.id
+            val byYearMonth = budgetMonthDao.getByYearMonth(m.yearMonth)
+                ?: throw BackupValidationException("budgetMonth.yearMonth")
+            monthIdRemap[m.id] = byYearMonth.id
+        }
+
+        // IDs are globally unique, so collision detection must cover the entire table even when
+        // the colliding row belongs to a month absent from this import.
+        val existingBudgetItemIds = budgetItemDao.getAllIds().toMutableSet()
+        val existingMonthCategoryPairs = mutableSetOf<String>()
+        val targetMonthIds = data.budgetItems.mapTo(mutableSetOf()) {
+            monthIdRemap[it.budgetMonthId] ?: it.budgetMonthId
+        }
+        for (monthId in targetMonthIds) {
+            for (existing in budgetItemDao.getForMonth(monthId)) {
+                existingMonthCategoryPairs += "$monthId\u0000${existing.categoryId}"
+            }
         }
 
         var budgetItemsInserted = 0
         for (i in data.budgetItems) {
             val monthId = monthIdRemap[i.budgetMonthId] ?: i.budgetMonthId
             val categoryId = mapCategory(i.categoryId)
-            val existingItems = budgetItemDao.getForMonth(monthId)
-            if (existingItems.any { it.id == i.id || it.categoryId == categoryId }) {
+            val monthCategoryPair = "$monthId\u0000$categoryId"
+            if (
+                BackupSecurityPolicy.hasBudgetItemMergeCollision(
+                    importedId = i.id,
+                    targetMonthId = monthId,
+                    targetCategoryId = categoryId,
+                    existingIds = existingBudgetItemIds,
+                    existingMonthCategoryPairs = existingMonthCategoryPairs,
+                )
+            ) {
                 skipped++
                 continue
             }
@@ -388,7 +455,13 @@ class BackupRepositoryImpl @Inject constructor(
                     updatedAt = i.updatedAt,
                 ),
             )
-            if (inserted == -1L) skipped++ else budgetItemsInserted++
+            if (inserted == -1L) {
+                skipped++
+            } else {
+                existingBudgetItemIds += i.id
+                existingMonthCategoryPairs += monthCategoryPair
+                budgetItemsInserted++
+            }
         }
 
         return ImportSummary(
@@ -471,8 +544,8 @@ class BackupRepositoryImpl @Inject constructor(
                     val read = buffered.read(buffer)
                     if (read < 0) break
                     total += read
-                    if (total > MAX_BACKUP_BYTES) {
-                        return ByteArray(MAX_BACKUP_BYTES + 1)
+                    if (total > BackupSecurityPolicy.MAX_BACKUP_BYTES) {
+                        throw BackupTooLargeException()
                     }
                     out.write(buffer, 0, read)
                 }
@@ -482,10 +555,9 @@ class BackupRepositoryImpl @Inject constructor(
         return null
     }
 
-    private class BackupValidationException(val field: String) : RuntimeException(field)
-
     private companion object {
-        const val MAX_BACKUP_BYTES = 50 * 1024 * 1024
         const val DEFAULT_BUFFER = 8 * 1024
     }
+
+    private class BackupTooLargeException : Exception()
 }
