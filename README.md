@@ -35,6 +35,10 @@ Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
 - JSON backup export/import (optional passphrase encryption)
 - Light / dark / system themes
 
+## Security
+
+The completed security-hardening work, review-to-fix mapping, verification evidence, and explicitly accepted residual risks are documented in [`SECURITY_REMEDIATION.md`](SECURITY_REMEDIATION.md). The implementation is tracked in [pull request #1](https://github.com/yanpaingkyaw/finance-app-mobile/pull/1).
+
 ## Package layout
 
 ```
