@@ -49,6 +49,9 @@ interface BudgetItemDao {
     @Query("SELECT * FROM budget_items")
     suspend fun getAll(): List<BudgetItemEntity>
 
+    @Query("SELECT id FROM budget_items")
+    suspend fun getAllIds(): List<String>
+
     @Query("DELETE FROM budget_items")
     suspend fun deleteAll()
 }

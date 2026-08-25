@@ -157,6 +157,8 @@ class BackupRepositoryImpl @Inject constructor(
             val text = raw.decodeToString()
             val envelope = try {
                 serializer.decode(text)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (_: Exception) {
                 return@withContext Result.Failure(DomainError.InvalidBackupFile)
             }
@@ -175,6 +177,8 @@ class BackupRepositoryImpl @Inject constructor(
                 resolveData(envelope, passphrase)
             } catch (_: BackupValidationException) {
                 return@withContext Result.Failure(DomainError.InvalidBackupFile)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (_: Exception) {
                 return@withContext Result.Failure(DomainError.InvalidBackupFile)
             }
@@ -411,14 +415,15 @@ class BackupRepositoryImpl @Inject constructor(
             monthIdRemap[m.id] = byYearMonth.id
         }
 
-        val existingBudgetItemIds = mutableSetOf<String>()
+        // IDs are globally unique, so collision detection must cover the entire table even when
+        // the colliding row belongs to a month absent from this import.
+        val existingBudgetItemIds = budgetItemDao.getAllIds().toMutableSet()
         val existingMonthCategoryPairs = mutableSetOf<String>()
         val targetMonthIds = data.budgetItems.mapTo(mutableSetOf()) {
             monthIdRemap[it.budgetMonthId] ?: it.budgetMonthId
         }
         for (monthId in targetMonthIds) {
             for (existing in budgetItemDao.getForMonth(monthId)) {
-                existingBudgetItemIds += existing.id
                 existingMonthCategoryPairs += "$monthId\u0000${existing.categoryId}"
             }
         }
@@ -428,7 +433,15 @@ class BackupRepositoryImpl @Inject constructor(
             val monthId = monthIdRemap[i.budgetMonthId] ?: i.budgetMonthId
             val categoryId = mapCategory(i.categoryId)
             val monthCategoryPair = "$monthId\u0000$categoryId"
-            if (i.id in existingBudgetItemIds || monthCategoryPair in existingMonthCategoryPairs) {
+            if (
+                BackupSecurityPolicy.hasBudgetItemMergeCollision(
+                    importedId = i.id,
+                    targetMonthId = monthId,
+                    targetCategoryId = categoryId,
+                    existingIds = existingBudgetItemIds,
+                    existingMonthCategoryPairs = existingMonthCategoryPairs,
+                )
+            ) {
                 skipped++
                 continue
             }

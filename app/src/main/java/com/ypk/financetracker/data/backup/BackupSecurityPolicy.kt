@@ -1,7 +1,7 @@
 package com.ypk.financetracker.data.backup
 
+import com.ypk.financetracker.data.local.DateEpochs
 import java.nio.charset.StandardCharsets
-import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.YearMonth
 import java.time.format.DateTimeParseException
@@ -100,6 +100,7 @@ internal object BackupSecurityPolicy {
         requireBackup(totalRecords <= MAX_TOTAL_RECORDS, "recordCount")
 
         val categoryById = HashMap<String, BackupCategoryDto>(data.categories.size)
+        val categoryNameTypes = HashSet<Pair<String, String>>(data.categories.size)
         for (category in data.categories) {
             validateId(category.id, "category.id")
             requireBackup(categoryById.put(category.id, category) == null, "category.id")
@@ -111,6 +112,10 @@ internal object BackupSecurityPolicy {
                 category.name.isNotBlank() &&
                     category.name == category.name.trim() &&
                     category.name.length <= MAX_CATEGORY_NAME_LENGTH,
+                "category.name",
+            )
+            requireBackup(
+                categoryNameTypes.add(category.name to category.type),
                 "category.name",
             )
             validateTimestamps(category.createdAt, category.updatedAt, null, "category")
@@ -206,6 +211,17 @@ internal object BackupSecurityPolicy {
         requireBackup(imported.yearMonth == existingYearMonth, "budgetMonth.id")
     }
 
+    /** Merge treats either global ID reuse or target month/category reuse as an existing item. */
+    fun hasBudgetItemMergeCollision(
+        importedId: String,
+        targetMonthId: String,
+        targetCategoryId: String,
+        existingIds: Set<String>,
+        existingMonthCategoryPairs: Set<String>,
+    ): Boolean =
+        importedId in existingIds ||
+            "$targetMonthId\u0000$targetCategoryId" in existingMonthCategoryPairs
+
     fun validateExportPassphrase(passphrase: CharArray) {
         requireBackup(
             passphrase.size in MIN_EXPORT_PASSPHRASE_LENGTH..MAX_PASSPHRASE_LENGTH &&
@@ -292,13 +308,7 @@ internal object BackupSecurityPolicy {
 
     private fun validateBackupDate(value: String) {
         try {
-            LocalDate.parse(value)
-            return
-        } catch (_: DateTimeParseException) {
-            // Continue with the documented legacy ISO-8601 timestamp representation.
-        }
-        try {
-            OffsetDateTime.parse(value)
+            DateEpochs.parseBackupDate(value)
         } catch (_: DateTimeParseException) {
             throw BackupValidationException("transaction.date")
         }

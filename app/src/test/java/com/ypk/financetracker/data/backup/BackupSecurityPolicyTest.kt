@@ -121,6 +121,19 @@ class BackupSecurityPolicyTest {
     }
 
     @Test
+    fun `data rejects duplicate category name and type before persistence`() {
+        val category = validData().categories.single()
+        val duplicate = category.copy(id = "different-id")
+        val data = validData().copy(categories = listOf(category, duplicate))
+
+        val error = assertThrows(BackupValidationException::class.java) {
+            BackupSecurityPolicy.validateData(data)
+        }
+
+        assertEquals("category.name", error.field)
+    }
+
+    @Test
     fun `data rejects individual values capable of destabilizing money aggregates`() {
         val data = validData().copy(
             transactions = validData().transactions.map { it.copy(amountMinor = Long.MAX_VALUE) },
@@ -207,6 +220,19 @@ class BackupSecurityPolicyTest {
                 existingYearMonth = imported.yearMonth,
             )
         }
+    }
+
+    @Test
+    fun `merge detects a globally reused budget item ID outside the target month`() {
+        val collision = BackupSecurityPolicy.hasBudgetItemMergeCollision(
+            importedId = "item-in-another-existing-month",
+            targetMonthId = "import-target-month",
+            targetCategoryId = "expense-category",
+            existingIds = setOf("item-in-another-existing-month"),
+            existingMonthCategoryPairs = emptySet(),
+        )
+
+        assertEquals(true, collision)
     }
 
     @Test
