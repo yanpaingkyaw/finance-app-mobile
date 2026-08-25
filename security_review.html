@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Security Review Comparison | Finance Tracker</title>
+  <style>
+    :root { --bg:#09111d; --panel:#101c2d; --panel-2:#15243a; --line:#263b57; --text:#eaf1fb; --muted:#9cb0c8; --blue:#63b3ff; --cyan:#4fd1c5; --green:#62d59b; --amber:#f7bd5a; --red:#ff7b84; --violet:#a995ff; --shadow:0 18px 45px rgba(0,0,0,.22); }
+    * { box-sizing:border-box; }
+    html { scroll-behavior:smooth; }
+    body { margin:0; min-width:320px; background:radial-gradient(1000px 520px at 72% -150px,#193a61 0%,transparent 65%),var(--bg); color:var(--text); font:15px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+    a { color:var(--blue); }
+    .topbar { position:sticky; top:0; z-index:20; min-height:72px; display:flex; align-items:center; gap:20px; padding:12px 28px; border-bottom:1px solid rgba(156,176,200,.16); background:rgba(9,17,29,.88); backdrop-filter:blur(16px); }
+    .brand { display:flex; align-items:center; gap:11px; min-width:270px; font-weight:760; letter-spacing:-.02em; }
+    .shield { display:grid; place-items:center; width:34px; height:34px; border-radius:11px; color:#06101c; background:linear-gradient(145deg,var(--cyan),var(--blue)); font-size:18px; }
+    .topbar .meta { color:var(--muted); font-size:13px; flex:1; }
+    .source-links { display:flex; gap:9px; flex-wrap:wrap; }
+    .source-links a { padding:6px 9px; color:#c6dcf9; text-decoration:none; font-size:12px; border:1px solid var(--line); border-radius:8px; }
+    .layout { display:grid; grid-template-columns:266px minmax(0,1fr); max-width:1540px; margin:0 auto; }
+    aside { position:sticky; top:72px; height:calc(100vh - 72px); overflow:auto; padding:27px 17px 38px 26px; border-right:1px solid rgba(156,176,200,.12); }
+    .nav-label { margin:17px 10px 7px; color:#7388a3; font-size:10px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; }
+    .nav-label:first-child { margin-top:0; }
+    button.nav { width:100%; padding:9px 10px; border:0; border-radius:8px; color:#b7c8dd; background:transparent; cursor:pointer; text-align:left; font:inherit; }
+    button.nav:hover { background:rgba(99,179,255,.08); color:white; }
+    button.nav.active { color:#eaf5ff; background:#1a3555; box-shadow:inset 3px 0 0 var(--blue); }
+    .nav .dot { display:inline-block; width:8px; height:8px; margin-right:9px; border-radius:50%; background:var(--muted); }
+    .nav .ox { background:var(--violet); } .nav .codex { background:var(--cyan); } .nav .both { background:var(--green); } .nav .unique { background:var(--amber); }
+    main { min-width:0; padding:38px clamp(22px,4vw,62px) 70px; }
+    .view { display:none; animation:enter .25s ease both; }
+    .view.active { display:block; }
+    @keyframes enter { from { opacity:0; transform:translateY(7px) } to { opacity:1; transform:none } }
+    .eyebrow { margin:0 0 7px; color:var(--cyan); font-size:11px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; }
+    h1 { max-width:880px; margin:0; font-size:clamp(30px,4vw,48px); line-height:1.08; letter-spacing:-.045em; }
+    h2 { margin:34px 0 14px; font-size:22px; letter-spacing:-.025em; } h3 { margin:0 0 7px; font-size:16px; letter-spacing:-.015em; }
+    .lead { max-width:830px; margin:15px 0 0; color:#b7c8dd; font-size:17px; }
+    .notice { margin:23px 0; padding:13px 16px; border:1px solid rgba(79,209,197,.3); border-radius:11px; color:#cceceb; background:rgba(79,209,197,.07); }
+    .metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:13px; margin:27px 0; }
+    .metric, .card, .callout { border:1px solid var(--line); border-radius:13px; background:linear-gradient(145deg,rgba(21,36,58,.94),rgba(16,28,45,.94)); box-shadow:var(--shadow); }
+    .metric { padding:17px; min-height:124px; } .metric strong { display:block; margin:3px 0; font-size:31px; line-height:1.1; letter-spacing:-.04em; } .metric small { color:var(--muted); } .metric .caption { color:#b7c8dd; font-size:13px; }
+    .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; } .grid.three { grid-template-columns:repeat(3,minmax(0,1fr)); }
+    .card { padding:18px; } .card p { margin:7px 0 0; color:#b7c8dd; } .card p:first-of-type { margin-top:0; }
+    .tag { display:inline-flex; align-items:center; min-height:21px; padding:2px 8px; margin:0 5px 8px 0; border:1px solid; border-radius:999px; font-size:11px; font-weight:750; letter-spacing:.02em; }
+    .medium { color:#ffd791; border-color:rgba(247,189,90,.45); background:rgba(247,189,90,.08); } .low { color:#9bd6ff; border-color:rgba(99,179,255,.42); background:rgba(99,179,255,.08); } .high { color:#ffb1b7; border-color:rgba(255,123,132,.5); background:rgba(255,123,132,.1); } .shared { color:#a9f0ca; border-color:rgba(98,213,155,.44); background:rgba(98,213,155,.08); } .ox-tag { color:#d1c5ff; border-color:rgba(169,149,255,.44); background:rgba(169,149,255,.08); } .code-tag { color:#aaf0ec; border-color:rgba(79,209,197,.4); background:rgba(79,209,197,.07); }
+    .signal { display:grid; grid-template-columns:34px 1fr; gap:12px; align-items:start; padding:16px 0; border-bottom:1px solid rgba(156,176,200,.13); } .signal:last-child { border-bottom:0; } .signal .icon { display:grid; place-items:center; width:34px; height:34px; border-radius:10px; color:#9ee8e3; background:rgba(79,209,197,.12); }
+    .table-wrap { overflow-x:auto; border:1px solid var(--line); border-radius:13px; background:rgba(16,28,45,.78); box-shadow:var(--shadow); } table { width:100%; min-width:800px; border-collapse:collapse; } th,td { padding:14px 15px; vertical-align:top; text-align:left; border-bottom:1px solid rgba(156,176,200,.13); } th { color:#9db1c9; background:rgba(21,36,58,.8); font-size:11px; letter-spacing:.09em; text-transform:uppercase; } td { color:#c9d7e8; } tr:last-child td { border-bottom:0; } td strong { display:block; color:#f2f7ff; } .map { color:#a9f0ca; font-size:12px; font-weight:700; }
+    .finding { position:relative; overflow:hidden; } .finding::before { content:""; position:absolute; inset:0 auto 0 0; width:3px; background:var(--blue); } .finding.ox-review::before { background:var(--violet); } .finding.codex-review::before { background:var(--cyan); } .finding .id { color:#8298b2; font:12px ui-monospace,SFMono-Regular,Menlo,monospace; } .finding .source { margin-top:12px; color:#91a6bf; font-size:12px; }
+    .priority { display:grid; grid-template-columns:auto 1fr; gap:13px; align-items:start; margin-top:18px; padding:17px; border-left:3px solid var(--amber); border-radius:0 11px 11px 0; background:rgba(247,189,90,.07); } .priority b { color:#ffe0a8; }
+    .review-head { display:flex; gap:16px; align-items:center; margin-bottom:23px; } .review-token { display:grid; place-items:center; flex:0 0 auto; width:50px; height:50px; border-radius:15px; font-size:20px; background:rgba(169,149,255,.12); border:1px solid rgba(169,149,255,.32); } .review-token.codex-token { background:rgba(79,209,197,.1); border-color:rgba(79,209,197,.34); }
+    .review-head h1 { font-size:32px; } .subtle { color:var(--muted); } .footnote { margin-top:25px; color:#8499b1; font-size:12px; }
+    @media (max-width:1000px) { .metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } .grid.three { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    @media (max-width:760px) { .topbar { padding:11px 16px; } .topbar .meta { display:none; } .brand { min-width:0; flex:1; } .source-links a:last-child { display:none; } .layout { display:block; } aside { position:sticky; top:57px; z-index:10; height:auto; display:flex; gap:4px; overflow:auto; padding:9px 12px; border-right:0; border-bottom:1px solid rgba(156,176,200,.12); background:#0b1523; } .nav-label { display:none; } button.nav { width:auto; flex:0 0 auto; white-space:nowrap; } main { padding:28px 18px 52px; } .grid,.grid.three { grid-template-columns:1fr; } .metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="shield">◆</span><span>Finance Tracker · Security Review</span></div>
+    <div class="meta">Comparative dashboard · two independent reviews</div>
+    <div class="source-links"><a href="security_review.md">OxAlpha source</a><a href="security_review_codex.md">Codex source</a></div>
+  </header>
+  <div class="layout">
+    <aside aria-label="Security review navigation">
+      <div class="nav-label">Dashboard</div>
+      <button class="nav active" data-view="overview"><span class="dot"></span>Executive overview</button>
+      <button class="nav" data-view="overlap"><span class="dot both"></span>Overlap matrix</button>
+      <button class="nav" data-view="unique"><span class="dot unique"></span>Codex-only findings</button>
+      <div class="nav-label">Separate reviews</div>
+      <button class="nav" data-view="oxalpha"><span class="dot ox"></span>OxAlpha review</button>
+      <button class="nav" data-view="codex"><span class="dot codex"></span>Codex review</button>
+      <div class="nav-label">Context</div>
+      <button class="nav" data-view="method"><span class="dot"></span>How to read this</button>
+    </aside>
+    <main>
+      <div class="notice"><b>Remediation update · 25 Aug 2026:</b> The confirmed actionable exploit paths from both reviews and the subsequent Cursor PR review are addressed in <a href="https://github.com/yanpaingkyaw/finance-app-mobile/pull/1">pull request #1</a>. Read the local <a href="SECURITY_REMEDIATION.md">remediation matrix</a> for commit mapping, verification evidence, and accepted residual risks. Finding cards below preserve the original pre-remediation audit record.</div>
+      <section id="overview" class="view active">
+        <p class="eyebrow">Reconciled security posture</p>
+        <h1>Two reviews, one prioritized security picture.</h1>
+        <p class="lead">Both reviewers independently converge on the backup-import boundary and app-lock behavior as the principal risks. Codex adds release, documentation, supply-chain, and usability-resilience findings that broaden the remediation plan.</p>
+        <div class="notice"><b>Key reconciliation:</b> all 7 substantive OxAlpha findings have a Codex counterpart. This is not a one-to-one ID count: Codex <code>COD-SEC-07</code> combines OxAlpha’s malformed transaction-type and amount-overflow findings.</div>
+        <div class="metrics">
+          <div class="metric"><small>OxAlpha / Max LLM</small><strong>7</strong><span class="caption">1 high · 3 medium · 3 low</span></div>
+          <div class="metric"><small>Codex / GPT Sol Extra High</small><strong>12</strong><span class="caption">7 medium · 5 low</span></div>
+          <div class="metric"><small>Corroborated OxAlpha items</small><strong>7 / 7</strong><span class="caption">Shared root causes or direct counterparts</span></div>
+          <div class="metric"><small>Codex-only finding IDs</small><strong>6</strong><span class="caption">Docs, build, PIN UX, backup policy, wrapper</span></div>
+        </div>
+        <div class="grid">
+          <article class="card">
+            <span class="tag shared">Strong agreement</span>
+            <h3>Backup import is the highest-value hardening target</h3>
+            <p>Both reports show that attacker-controlled backup metadata and records can exhaust resources, bypass invariants, or make the app crash. Put strict structure, size, KDF, enum, numeric, and date limits ahead of decryption and persistence.</p>
+          </article>
+          <article class="card">
+            <span class="tag shared">Strong agreement</span>
+            <h3>PIN locking is a local barrier, not a durable throttling control</h3>
+            <p>The failed-attempt counter and cooldown are held in memory, so a process restart resets them. The current cold-start state can also briefly show app content before locking.</p>
+          </article>
+          <article class="card">
+            <span class="tag ox-tag">Severity difference</span>
+            <h3>KDF resource exhaustion: High vs. Medium</h3>
+            <p>OxAlpha rates the unbounded PBKDF2 iteration count high; Codex rates the same root cause medium. Treat it as urgent regardless: it is remotely triggerable through a chosen backup and blocks normal app use.</p>
+          </article>
+          <article class="card">
+            <span class="tag code-tag">Codex expansion</span>
+            <h3>Release readiness has independent blockers</h3>
+            <p>Codex identifies a failing minified release build, an exposed development preview server, a mutable CDN script, and missing Gradle-wrapper checksum pinning—areas not covered as findings in the OxAlpha report.</p>
+          </article>
+        </div>
+        <h2>Recommended order of work</h2>
+        <div class="priority"><b>1</b><div><b>Make backup parsing bounded and fail closed.</b><br><span class="subtle">Cap KDF work and payload size; validate schema, enum values, numeric ranges, dates, and record counts before writing database rows.</span></div></div>
+        <div class="priority"><b>2</b><div><b>Make lock policy persistent and startup-safe.</b><br><span class="subtle">Persist failure state/cooldown securely, begin locked on cold start, require strong biometrics, and align PIN validation with the keypad.</span></div></div>
+        <div class="priority"><b>3</b><div><b>Resolve release and local-tool exposure before distribution.</b><br><span class="subtle">Fix the R8/Tink dependency configuration; bind the preview server to loopback, prevent traversal, and lock document dependencies.</span></div></div>
+      </section>
+
+      <section id="overlap" class="view">
+        <p class="eyebrow">Cross-review reconciliation</p><h1>Where the reviewers overlap</h1>
+        <p class="lead">The table maps reported issues by root cause, not merely by labels. The import-validation row intentionally maps two OxAlpha findings to a single broader Codex finding.</p>
+        <h2>Confirmed overlap</h2>
+        <div class="table-wrap"><table><thead><tr><th>Risk area</th><th>OxAlpha</th><th>Codex</th><th>Reconciliation</th></tr></thead><tbody>
+          <tr><td><strong>Attacker-controlled KDF cost</strong>Imported PBKDF2 iterations can force expensive work.</td><td><span class="tag high">High</span><br>H-1</td><td><span class="tag medium">Medium</span><br>COD-SEC-06</td><td><span class="map">Same root cause</span><br>Severity differs; prioritize as a denial-of-service boundary.</td></tr>
+          <tr><td><strong>Import type &amp; invariant validation</strong>Malformed transaction data can survive import and crash later.</td><td><span class="tag medium">Medium</span><br>M-1</td><td><span class="tag medium">Medium</span><br>COD-SEC-07</td><td><span class="map">Direct counterpart</span><br>Codex expands validation across all payload invariants.</td></tr>
+          <tr><td><strong>Amount overflow</strong>Unbounded money values can overflow <code>Long</code>.</td><td><span class="tag medium">Medium</span><br>M-3</td><td><span class="tag medium">Medium</span><br>COD-SEC-07</td><td><span class="map">Combined counterpart</span><br>One Codex ID covers both M-1 and M-3.</td></tr>
+          <tr><td><strong>PIN cooldown reset</strong>Restarting the process clears in-memory brute-force throttling.</td><td><span class="tag medium">Medium</span><br>M-2</td><td><span class="tag medium">Medium</span><br>COD-SEC-04</td><td><span class="map">Direct counterpart</span><br>Both recommend durable failure/cooldown state.</td></tr>
+          <tr><td><strong>Cold-start content exposure</strong>The lock screen does not start in the locked state.</td><td><span class="tag low">Low</span><br>L-1</td><td><span class="tag low">Low</span><br>COD-SEC-08</td><td><span class="map">Direct counterpart</span><br>Fail closed until lock configuration is known.</td></tr>
+          <tr><td><strong>Weak biometric acceptance</strong>Device-credential / weak-biometric paths are accepted.</td><td><span class="tag low">Low</span><br>L-2</td><td><span class="tag low">Low</span><br>COD-SEC-11</td><td><span class="map">Direct counterpart</span><br>Require <code>BIOMETRIC_STRONG</code> for app unlocking.</td></tr>
+          <tr><td><strong>Secret lifetime in memory</strong>Passphrases / PIN-derived values move through immutable strings.</td><td><span class="tag low">Low</span><br>L-3</td><td><span class="tag low">Low</span><br>COD-SEC-10</td><td><span class="map">Direct counterpart</span><br>Reduce avoidable immutable secret copies and clear mutable buffers.</td></tr>
+        </tbody></table></div>
+        <h2>Shared observations that were not counted as matching findings</h2>
+        <div class="grid three"><article class="card"><h3>Plaintext local database</h3><p>OxAlpha flags root-level extraction risk. Codex records it as a contextual observation; it matters most if the threat model includes a compromised device.</p></article><article class="card"><h3>Backup cryptographic framing</h3><p>OxAlpha notes that outer backup metadata is not authenticated as AES-GCM AAD. Codex instead focuses its finding on validating that metadata before use.</p></article><article class="card"><h3>Large backup handling</h3><p>Both point toward bounded import work: OxAlpha notes a large allocation path, while Codex records unbounded payload structure and KDF cost.</p></article></div>
+      </section>
+
+      <section id="unique" class="view">
+        <p class="eyebrow">Non-overlap</p><h1>What Codex adds beyond OxAlpha</h1>
+        <p class="lead">OxAlpha has no material confirmed issue that lacks a Codex counterpart. These six Codex findings are distinct additional items; they should be considered alongside the shared remediation backlog.</p>
+        <div class="grid">
+          <article class="card finding codex-review"><span class="tag medium">Medium</span><span class="id">COD-SEC-01</span><h3>Preview server exposed beyond localhost</h3><p>The documentation server can bind to non-loopback interfaces and has a path-prefix traversal weakness. It can expose local files while running on a shared network.</p></article>
+          <article class="card finding codex-review"><span class="tag medium">Medium</span><span class="id">COD-SEC-02</span><h3>Mutable CDN Mermaid dependency</h3><p>The rendered documentation loads unpinned Mermaid JavaScript from a CDN, creating a supply-chain execution dependency in the browser.</p></article>
+          <article class="card finding codex-review"><span class="tag medium">Medium</span><span class="id">COD-SEC-03</span><h3>Minified release build fails</h3><p>R8 cannot complete because Tink references missing Error Prone annotations. A debug build passing is not sufficient release verification.</p></article>
+          <article class="card finding codex-review"><span class="tag medium">Medium</span><span class="id">COD-SEC-05</span><h3>Unicode PIN setup can lock out the user</h3><p>Setup accepts digit forms that the ASCII-only keypad cannot reproduce, turning a valid setup PIN into an unusable lock credential.</p></article>
+          <article class="card finding codex-review"><span class="tag low">Low</span><span class="id">COD-SEC-09</span><h3>Weak backup passphrases are accepted</h3><p>Blank or weak passphrases allow encrypted exports whose practical protection is poor. Define and enforce a minimum passphrase policy.</p></article>
+          <article class="card finding codex-review"><span class="tag low">Low</span><span class="id">COD-SEC-12</span><h3>Wrapper distribution lacks integrity pinning</h3><p>The Gradle wrapper distribution URL does not include a SHA-256 checksum, weakening the reproducibility and integrity guarantees of the build tool download.</p></article>
+        </div>
+      </section>
+
+      <section id="oxalpha" class="view">
+        <div class="review-head"><div class="review-token">O</div><div><p class="eyebrow">Separate reviewer menu · OxAlpha Max LLM</p><h1>OxAlpha review</h1><div class="subtle">7 findings · source report dated 23 Aug 2026</div></div></div>
+        <div class="grid">
+          <article class="card finding ox-review"><span class="tag high">High</span><span class="id">H-1</span><h3>Unbounded PBKDF2 iterations from backup metadata</h3><p>An imported backup can select an extreme iteration count, forcing costly derivation and causing a sustained application denial of service.</p></article>
+          <article class="card finding ox-review"><span class="tag medium">Medium</span><span class="id">M-1</span><h3>Transaction type is not validated on import</h3><p>Invalid transaction types are persisted and later reach enum conversion, causing a persistent crash path.</p></article>
+          <article class="card finding ox-review"><span class="tag medium">Medium</span><span class="id">M-2</span><h3>Brute-force cooldown is memory-only</h3><p>Restarting the app clears the failed attempt count and cooldown, bypassing the intended rate limit.</p></article>
+          <article class="card finding ox-review"><span class="tag medium">Medium</span><span class="id">M-3</span><h3>Imported amounts have no maximum</h3><p>Arbitrary money values may overflow a <code>Long</code> during totals or balance calculations.</p></article>
+          <article class="card finding ox-review"><span class="tag low">Low</span><span class="id">L-1</span><h3>Cold start briefly begins unlocked</h3><p>App content may render before the lock state has been read and applied.</p></article>
+          <article class="card finding ox-review"><span class="tag low">Low</span><span class="id">L-2</span><h3>Weak biometrics permitted</h3><p>The lock configuration accepts a biometric strength level that may not meet the intended local-data protection bar.</p></article>
+          <article class="card finding ox-review"><span class="tag low">Low</span><span class="id">L-3</span><h3>Passphrases flow through Strings</h3><p>Immutable strings cannot be reliably cleared, extending the lifetime of sensitive passphrase material in process memory.</p></article>
+        </div><p class="footnote">Read the complete evidence, test gaps, and recommendations in <a href="security_review.md">security_review.md</a>.</p>
+      </section>
+
+      <section id="codex" class="view">
+        <div class="review-head"><div class="review-token codex-token">C</div><div><p class="eyebrow">Separate reviewer menu · GPT Sol Extra High</p><h1>Codex review</h1><div class="subtle">12 findings · 7 medium · 5 low</div></div></div>
+        <div class="grid">
+          <article class="card finding codex-review"><span class="tag medium">Medium</span><span class="id">COD-SEC-01</span><h3>Preview server network exposure and traversal</h3><p>Development documentation can be served beyond loopback, and a prefix traversal can escape its intended public root.</p></article>
+          <article class="card finding codex-review"><span class="tag medium">Medium</span><span class="id">COD-SEC-02</span><h3>Unpinned CDN Mermaid script</h3><p>Documentation rendering trusts a mutable third-party JavaScript resource at runtime.</p></article>
+          <article class="card finding codex-review"><span class="tag medium">Medium</span><span class="id">COD-SEC-03</span><h3>Release R8/Tink build failure</h3><p>The minified release build fails on unavailable Error Prone annotation classes, leaving release security checks incomplete.</p></article>
+          <article class="card finding codex-review"><span class="tag medium">Medium</span><span class="id">COD-SEC-04</span><h3>Resettable in-memory PIN cooldown</h3><p>Force-stopping or restarting resets the in-memory failed-attempt protection.</p></article>
+          <article class="card finding codex-review"><span class="tag medium">Medium</span><span class="id">COD-SEC-05</span><h3>Unicode PIN setup mismatch</h3><p>Accepted setup characters cannot necessarily be entered again from the lock keypad.</p></article>
+          <article class="card finding codex-review"><span class="tag medium">Medium</span><span class="id">COD-SEC-06</span><h3>Unbounded backup KDF and structure</h3><p>Attacker-selected KDF cost and insufficient payload limits permit resource exhaustion during import.</p></article>
+          <article class="card finding codex-review"><span class="tag medium">Medium</span><span class="id">COD-SEC-07</span><h3>Backup invariant and overflow gaps</h3><p>Malformed types, dates, and values are not completely validated before persistence or arithmetic.</p></article>
+          <article class="card finding codex-review"><span class="tag low">Low</span><span class="id">COD-SEC-08</span><h3>Cold-start lock fails open</h3><p>The UI can display unlocked content while lock configuration is still loading.</p></article>
+          <article class="card finding codex-review"><span class="tag low">Low</span><span class="id">COD-SEC-09</span><h3>Blank or weak backups allowed</h3><p>Backup passphrase policy does not block low-protection exports.</p></article>
+          <article class="card finding codex-review"><span class="tag low">Low</span><span class="id">COD-SEC-10</span><h3>Immutable secret-string copies</h3><p>PIN and backup secret paths use immutable strings that cannot be wiped deterministically.</p></article>
+          <article class="card finding codex-review"><span class="tag low">Low</span><span class="id">COD-SEC-11</span><h3>Weak biometric authenticator accepted</h3><p>Local unlock allows weaker biometric authentication than the strict option.</p></article>
+          <article class="card finding codex-review"><span class="tag low">Low</span><span class="id">COD-SEC-12</span><h3>Gradle wrapper checksum missing</h3><p>The wrapper download has no pinned SHA-256 integrity value.</p></article>
+        </div><p class="footnote">Read evidence, validation commands, and all observations in <a href="security_review_codex.md">security_review_codex.md</a>.</p>
+      </section>
+
+      <section id="method" class="view">
+        <p class="eyebrow">Scope and interpretation</p><h1>How to use this comparison</h1>
+        <div class="grid"><article class="card"><h3>What “overlap” means</h3><p>It means the reports identify the same vulnerability or a materially equivalent root cause. It does not require identical wording, severity, or finding identifiers.</p></article><article class="card"><h3>What “Codex-only” means</h3><p>It means Codex reported a confirmed finding that OxAlpha did not present as a confirmed finding. It does not imply the OxAlpha review was incorrect or incomplete in its stated scope.</p></article><article class="card"><h3>Severity is review-specific</h3><p>Severity ratings are retained from their source reports. The KDF issue is the explicit disagreement: OxAlpha rates it High and Codex Medium.</p></article><article class="card"><h3>Evidence remains in the source reports</h3><p>This page is an executive comparison, not a replacement for source-level evidence. Follow the source links for affected files, reproduction notes, and detailed remediation guidance.</p></article></div>
+        <h2>Baseline posture noted by both reviews</h2><div class="card"><div class="signal"><div class="icon">✓</div><div><h3>Low remote attack surface</h3><p>The application is primarily offline and does not expose an obvious network API. Its most important attacker-controlled input is the encrypted backup import format.</p></div></div><div class="signal"><div class="icon">!</div><div><h3>Local threat model needs an explicit decision</h3><p>PIN/biometric locks and the plaintext Room database serve different threat models. Decide whether protection must withstand only casual access or a compromised/rooted device.</p></div></div></div>
+      </section>
+    </main>
+  </div>
+  <script>
+    (function () {
+      const buttons = document.querySelectorAll('.nav');
+      const views = document.querySelectorAll('.view');
+      function show(name) {
+        views.forEach(view => view.classList.toggle('active', view.id === name));
+        buttons.forEach(button => button.classList.toggle('active', button.dataset.view === name));
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      buttons.forEach(button => button.addEventListener('click', () => show(button.dataset.view)));
+    }());
+  </script>
+</body>
+</html>
