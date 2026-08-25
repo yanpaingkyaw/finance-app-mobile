@@ -10,6 +10,7 @@ import com.ypk.financetracker.domain.model.ThemeMode
 import com.ypk.financetracker.domain.repository.SettingsRepository
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -61,11 +62,10 @@ class SettingsRepositoryImpl @Inject constructor(
                     ),
                 )
             }
-            pinStore.setPin(pin.copyOf())
-            settingsDataStore.setLockEnabled(true)
-            Result.Success(Unit)
-        } catch (t: Throwable) {
-            Result.Failure(DomainError.Unexpected(t))
+            captureRepositoryFailure {
+                pinStore.setPin(pin.copyOf())
+                settingsDataStore.setLockEnabled(true)
+            }
         } finally {
             pin.fill('\u0000')
         }
@@ -80,13 +80,10 @@ class SettingsRepositoryImpl @Inject constructor(
     }
 
     override suspend fun clearPin(): Result<Unit> = withContext(ioDispatcher) {
-        try {
+        captureRepositoryFailure {
             pinStore.clearPin()
             settingsDataStore.setLockEnabled(false)
             settingsDataStore.setBiometricEnabled(false)
-            Result.Success(Unit)
-        } catch (t: Throwable) {
-            Result.Failure(DomainError.Unexpected(t))
         }
     }
 
@@ -103,4 +100,14 @@ class SettingsRepositoryImpl @Inject constructor(
     override suspend fun clearPinThrottle() {
         withContext(ioDispatcher) { pinStore.clearThrottleState() }
     }
+}
+
+/** Converts recoverable repository exceptions while preserving structured cancellation and errors. */
+internal inline fun captureRepositoryFailure(block: () -> Unit): Result<Unit> = try {
+    block()
+    Result.Success(Unit)
+} catch (cancelled: CancellationException) {
+    throw cancelled
+} catch (exception: Exception) {
+    Result.Failure(DomainError.Unexpected(exception))
 }

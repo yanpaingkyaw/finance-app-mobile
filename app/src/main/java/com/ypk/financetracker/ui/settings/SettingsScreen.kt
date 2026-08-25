@@ -206,6 +206,13 @@ fun SettingsScreen(
             onConfirm = { current, next, confirm -> viewModel.changePin(current, next, confirm) },
         )
     }
+    if (state.showEnableBiometric) {
+        PinSingleDialog(
+            title = stringResource(R.string.settings_biometric_confirm_title),
+            onDismiss = viewModel::dismissDialogs,
+            onConfirm = viewModel::confirmEnableBiometric,
+        )
+    }
     if (state.showExport) {
         PassphraseDialog(
             title = stringResource(R.string.settings_export),

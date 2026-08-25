@@ -124,6 +124,8 @@
     <string name="settings_lock_enabled">App lock enabled</string>
     <string name="settings_lock_disabled">App lock disabled</string>
     <string name="settings_biometric_needs_lock">Enable app lock before biometrics.</string>
+    <string name="settings_biometric_confirm_title">Enter PIN to enable biometrics</string>
+    <string name="settings_biometric_enabled">Biometric unlock enabled</string>
     <string name="theme_system">System</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
