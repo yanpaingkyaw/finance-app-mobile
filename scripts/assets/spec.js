@@ -37,7 +37,6 @@
       var next = currentTheme() === "dark" ? "light" : "dark";
       try { localStorage.setItem(THEME_KEY, next); } catch (e) { /* private mode */ }
       applyTheme(next);
-      renderDiagrams(true);
     });
   }
 
