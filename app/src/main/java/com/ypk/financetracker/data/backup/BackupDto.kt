@@ -80,4 +80,6 @@ data class BackupCipherDto(
     val algorithm: String,
     val ivBase64: String,
     val tagBits: Int,
+    /** Null for legacy schema-v1 exports that did not authenticate envelope metadata. */
+    val aadVersion: Int? = null,
 )
