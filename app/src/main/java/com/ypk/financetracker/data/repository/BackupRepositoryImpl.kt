@@ -185,11 +185,15 @@ class BackupRepositoryImpl @Inject constructor(
                 return@withContext Result.Failure(DomainError.InvalidBackupFile)
             }
 
-            val summary = db.withTransaction {
-                when (mode) {
-                    ImportMode.REPLACE -> importReplace(data)
-                    ImportMode.MERGE -> importMerge(data)
+            val summary = try {
+                db.withTransaction {
+                    when (mode) {
+                        ImportMode.REPLACE -> importReplace(data)
+                        ImportMode.MERGE -> importMerge(data)
+                    }
                 }
+            } catch (_: BackupValidationException) {
+                return@withContext Result.Failure(DomainError.InvalidBackupFile)
             }
             Result.Success(summary)
         } catch (cancelled: CancellationException) {
@@ -320,6 +324,11 @@ class BackupRepositoryImpl @Inject constructor(
         for (c in data.categories) {
             val existingById = categoryDao.getById(c.id)
             if (existingById != null) {
+                BackupSecurityPolicy.validateCategoryMergeCollision(
+                    imported = c,
+                    existingName = existingById.name,
+                    existingType = existingById.type,
+                )
                 idRemap[c.id] = existingById.id
                 skipped++
                 continue
@@ -369,9 +378,16 @@ class BackupRepositoryImpl @Inject constructor(
 
         var budgetMonthsInserted = 0
         for (m in data.budgetMonths) {
-            if (budgetMonthDao.getByYearMonth(m.yearMonth) != null ||
-                budgetMonthDao.getById(m.id) != null
-            ) {
+            val existingById = budgetMonthDao.getById(m.id)
+            if (existingById != null) {
+                BackupSecurityPolicy.validateBudgetMonthMergeCollision(
+                    imported = m,
+                    existingYearMonth = existingById.yearMonth,
+                )
+                skipped++
+                continue
+            }
+            if (budgetMonthDao.getByYearMonth(m.yearMonth) != null) {
                 skipped++
                 continue
             }
@@ -390,8 +406,9 @@ class BackupRepositoryImpl @Inject constructor(
 
         val monthIdRemap = mutableMapOf<String, String>()
         for (m in data.budgetMonths) {
-            val byYm = budgetMonthDao.getByYearMonth(m.yearMonth)
-            monthIdRemap[m.id] = byYm?.id ?: m.id
+            val byYearMonth = budgetMonthDao.getByYearMonth(m.yearMonth)
+                ?: throw BackupValidationException("budgetMonth.yearMonth")
+            monthIdRemap[m.id] = byYearMonth.id
         }
 
         val existingBudgetItemIds = mutableSetOf<String>()

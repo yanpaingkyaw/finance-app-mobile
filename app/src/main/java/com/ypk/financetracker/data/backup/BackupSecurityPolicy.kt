@@ -188,6 +188,24 @@ internal object BackupSecurityPolicy {
         }
     }
 
+    /** Ensures merge-mode ID reuse cannot change the meaning of an imported category. */
+    fun validateCategoryMergeCollision(
+        imported: BackupCategoryDto,
+        existingName: String,
+        existingType: String,
+    ) {
+        requireBackup(imported.name == existingName, "category.id")
+        requireBackup(imported.type == existingType, "category.id")
+    }
+
+    /** Ensures merge-mode ID reuse cannot attach imported items to a different budget month. */
+    fun validateBudgetMonthMergeCollision(
+        imported: BackupBudgetMonthDto,
+        existingYearMonth: String,
+    ) {
+        requireBackup(imported.yearMonth == existingYearMonth, "budgetMonth.id")
+    }
+
     fun validateExportPassphrase(passphrase: CharArray) {
         requireBackup(
             passphrase.size in MIN_EXPORT_PASSPHRASE_LENGTH..MAX_PASSPHRASE_LENGTH &&

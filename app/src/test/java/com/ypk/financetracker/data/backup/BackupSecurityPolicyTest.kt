@@ -148,6 +148,68 @@ class BackupSecurityPolicyTest {
     }
 
     @Test
+    fun `merge rejects category ID collision with incompatible existing semantics`() {
+        val imported = validData().categories.single()
+
+        val typeError = assertThrows(BackupValidationException::class.java) {
+            BackupSecurityPolicy.validateCategoryMergeCollision(
+                imported = imported,
+                existingName = imported.name,
+                existingType = "INCOME",
+            )
+        }
+        val nameError = assertThrows(BackupValidationException::class.java) {
+            BackupSecurityPolicy.validateCategoryMergeCollision(
+                imported = imported,
+                existingName = "Transport",
+                existingType = imported.type,
+            )
+        }
+
+        assertEquals("category.id", typeError.field)
+        assertEquals("category.id", nameError.field)
+    }
+
+    @Test
+    fun `merge preserves compatible same ID and same name-type category behavior`() {
+        val imported = validData().categories.single()
+
+        assertDoesNotThrow {
+            BackupSecurityPolicy.validateCategoryMergeCollision(
+                imported = imported,
+                existingName = imported.name,
+                existingType = imported.type,
+            )
+        }
+    }
+
+    @Test
+    fun `merge rejects budget month ID collision with a different year-month`() {
+        val imported = validData().budgetMonths.single()
+
+        val error = assertThrows(BackupValidationException::class.java) {
+            BackupSecurityPolicy.validateBudgetMonthMergeCollision(
+                imported = imported,
+                existingYearMonth = "2025-12",
+            )
+        }
+
+        assertEquals("budgetMonth.id", error.field)
+    }
+
+    @Test
+    fun `merge preserves compatible same ID and same year-month behavior`() {
+        val imported = validData().budgetMonths.single()
+
+        assertDoesNotThrow {
+            BackupSecurityPolicy.validateBudgetMonthMergeCollision(
+                imported = imported,
+                existingYearMonth = imported.yearMonth,
+            )
+        }
+    }
+
+    @Test
     fun `new exports require a nonblank twelve character passphrase`() {
         val short = assertThrows(BackupValidationException::class.java) {
             BackupSecurityPolicy.validateExportPassphrase("too-short".toCharArray())
