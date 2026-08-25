@@ -5,6 +5,7 @@ import com.ypk.financetracker.data.security.PinStore
 import com.ypk.financetracker.di.IoDispatcher
 import com.ypk.financetracker.domain.error.DomainError
 import com.ypk.financetracker.domain.error.Result
+import com.ypk.financetracker.domain.model.PinThrottleState
 import com.ypk.financetracker.domain.model.ThemeMode
 import com.ypk.financetracker.domain.repository.SettingsRepository
 import javax.inject.Inject
@@ -51,9 +52,8 @@ class SettingsRepositoryImpl @Inject constructor(
     }
 
     override suspend fun setPin(pin: CharArray): Result<Unit> = withContext(ioDispatcher) {
-        val digits = pin.concatToString()
         try {
-            if (digits.length != 6 || digits.any { !it.isDigit() }) {
+            if (pin.size != 6 || pin.any { it !in '0'..'9' }) {
                 return@withContext Result.Failure(
                     DomainError.Validation(
                         field = "pin",
@@ -92,5 +92,15 @@ class SettingsRepositoryImpl @Inject constructor(
 
     override suspend fun hasPinStored(): Boolean = withContext(ioDispatcher) {
         pinStore.hasPin()
+    }
+
+    override suspend fun getPinThrottleState(nowEpochMillis: Long): PinThrottleState =
+        withContext(ioDispatcher) { pinStore.getThrottleState(nowEpochMillis) }
+
+    override suspend fun recordFailedPinAttempt(nowEpochMillis: Long): PinThrottleState =
+        withContext(ioDispatcher) { pinStore.recordFailedAttempt(nowEpochMillis) }
+
+    override suspend fun clearPinThrottle() {
+        withContext(ioDispatcher) { pinStore.clearThrottleState() }
     }
 }

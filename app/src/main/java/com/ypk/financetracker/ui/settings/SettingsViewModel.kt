@@ -153,7 +153,7 @@ class SettingsViewModel @Inject constructor(
 
     fun enablePin(pin: CharArray, confirm: CharArray) {
         viewModelScope.launch {
-            if (pin.size != 6 || !pin.all { it.isDigit() }) {
+            if (!isValidPin(pin)) {
                 eventsChannel.send(UiEvent.Snackbar(UiText.Resource(R.string.settings_pin_length)))
                 pin.fill('\u0000')
                 confirm.fill('\u0000')
@@ -180,8 +180,9 @@ class SettingsViewModel @Inject constructor(
 
     fun disablePin(pin: CharArray) {
         viewModelScope.launch {
-            if (!settingsRepository.verifyPin(pin)) {
-                eventsChannel.send(UiEvent.Snackbar(UiText.Resource(R.string.settings_pin_incorrect)))
+            val verificationError = verifyPinWithThrottle(pin)
+            if (verificationError != null) {
+                eventsChannel.send(UiEvent.Snackbar(verificationError))
                 pin.fill('\u0000')
                 return@launch
             }
@@ -196,14 +197,15 @@ class SettingsViewModel @Inject constructor(
 
     fun changePin(current: CharArray, next: CharArray, confirm: CharArray) {
         viewModelScope.launch {
-            if (!settingsRepository.verifyPin(current)) {
-                eventsChannel.send(UiEvent.Snackbar(UiText.Resource(R.string.settings_pin_incorrect)))
+            val verificationError = verifyPinWithThrottle(current)
+            if (verificationError != null) {
+                eventsChannel.send(UiEvent.Snackbar(verificationError))
                 current.fill('\u0000')
                 next.fill('\u0000')
                 confirm.fill('\u0000')
                 return@launch
             }
-            if (next.size != 6 || !next.all { it.isDigit() }) {
+            if (!isValidPin(next)) {
                 eventsChannel.send(UiEvent.Snackbar(UiText.Resource(R.string.settings_pin_length)))
                 current.fill('\u0000')
                 next.fill('\u0000')
@@ -290,9 +292,21 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun erase() {
+    fun erase(pin: CharArray? = null) {
         if (eraseConfirmText.value != "DELETE") return
         viewModelScope.launch {
+            if (settingsRepository.hasPinStored()) {
+                val suppliedPin = pin ?: return@launch
+                val verificationError = verifyPinWithThrottle(suppliedPin)
+                if (verificationError != null) {
+                    suppliedPin.fill('\u0000')
+                    eventsChannel.send(UiEvent.Snackbar(verificationError))
+                    return@launch
+                }
+                suppliedPin.fill('\u0000')
+            } else {
+                pin?.fill('\u0000')
+            }
             isBusy.value = true
             when (val result = eraseAllData()) {
                 is Result.Success -> {
@@ -304,6 +318,36 @@ class SettingsViewModel @Inject constructor(
             }
             isBusy.value = false
         }
+    }
+
+    /** Returns null on success or the user-facing throttle/authentication error on failure. */
+    private suspend fun verifyPinWithThrottle(pin: CharArray): UiText? {
+        try {
+            val now = System.currentTimeMillis()
+            val current = settingsRepository.getPinThrottleState(now)
+            val remaining = current.remainingSeconds(now)
+            if (remaining > 0) {
+                return UiText.Resource(R.string.lock_cooldown, listOf(remaining))
+            }
+            if (!settingsRepository.verifyPin(pin)) {
+                val updated = settingsRepository.recordFailedPinAttempt(System.currentTimeMillis())
+                val updatedRemaining = updated.remainingSeconds(System.currentTimeMillis())
+                return if (updatedRemaining > 0) {
+                    UiText.Resource(R.string.lock_cooldown, listOf(updatedRemaining))
+                } else {
+                    UiText.Resource(R.string.settings_pin_incorrect)
+                }
+            }
+            settingsRepository.clearPinThrottle()
+            return null
+        } finally {
+            pin.fill('\u0000')
+        }
+    }
+
+    companion object {
+        fun isValidPin(pin: CharArray): Boolean =
+            pin.size == 6 && pin.all { it in '0'..'9' }
     }
 
     private data class DialogFlags(

@@ -246,6 +246,7 @@ fun SettingsScreen(
             confirmText = state.eraseConfirmText,
             onConfirmTextChange = viewModel::setEraseConfirmText,
             onDismiss = viewModel::dismissDialogs,
+            requirePin = state.hasPin,
             onConfirm = viewModel::erase,
             busy = state.isBusy,
         )
@@ -316,7 +317,7 @@ private fun PinEnableDialog(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = pin,
-                    onValueChange = { pin = it.filter(Char::isDigit).take(6) },
+                    onValueChange = { pin = it.filter { char -> char in '0'..'9' }.take(6) },
                     label = { Text(stringResource(R.string.settings_pin_title)) },
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
@@ -325,7 +326,7 @@ private fun PinEnableDialog(
                 )
                 OutlinedTextField(
                     value = confirm,
-                    onValueChange = { confirm = it.filter(Char::isDigit).take(6) },
+                    onValueChange = { confirm = it.filter { char -> char in '0'..'9' }.take(6) },
                     label = { Text(stringResource(R.string.settings_pin_confirm_title)) },
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
@@ -336,7 +337,13 @@ private fun PinEnableDialog(
         },
         confirmButton = {
             TextButton(
-                onClick = { onConfirm(pin.toCharArray(), confirm.toCharArray()) },
+                onClick = {
+                    val pinChars = pin.toCharArray()
+                    val confirmChars = confirm.toCharArray()
+                    pin = ""
+                    confirm = ""
+                    onConfirm(pinChars, confirmChars)
+                },
             ) {
                 Text(stringResource(R.string.action_confirm))
             }
@@ -362,7 +369,7 @@ private fun PinSingleDialog(
         text = {
             OutlinedTextField(
                 value = pin,
-                onValueChange = { pin = it.filter(Char::isDigit).take(6) },
+                onValueChange = { pin = it.filter { char -> char in '0'..'9' }.take(6) },
                 label = { Text(stringResource(R.string.settings_pin_enter_current)) },
                 visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
@@ -371,7 +378,13 @@ private fun PinSingleDialog(
             )
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(pin.toCharArray()) }) {
+            TextButton(
+                onClick = {
+                    val pinChars = pin.toCharArray()
+                    pin = ""
+                    onConfirm(pinChars)
+                },
+            ) {
                 Text(stringResource(R.string.action_confirm))
             }
         },
@@ -398,7 +411,7 @@ private fun PinChangeDialog(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = current,
-                    onValueChange = { current = it.filter(Char::isDigit).take(6) },
+                    onValueChange = { current = it.filter { char -> char in '0'..'9' }.take(6) },
                     label = { Text(stringResource(R.string.settings_pin_enter_current)) },
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
@@ -407,7 +420,7 @@ private fun PinChangeDialog(
                 )
                 OutlinedTextField(
                     value = next,
-                    onValueChange = { next = it.filter(Char::isDigit).take(6) },
+                    onValueChange = { next = it.filter { char -> char in '0'..'9' }.take(6) },
                     label = { Text(stringResource(R.string.settings_pin_title)) },
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
@@ -416,7 +429,7 @@ private fun PinChangeDialog(
                 )
                 OutlinedTextField(
                     value = confirm,
-                    onValueChange = { confirm = it.filter(Char::isDigit).take(6) },
+                    onValueChange = { confirm = it.filter { char -> char in '0'..'9' }.take(6) },
                     label = { Text(stringResource(R.string.settings_pin_confirm_title)) },
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
@@ -428,7 +441,13 @@ private fun PinChangeDialog(
         confirmButton = {
             TextButton(
                 onClick = {
-                    onConfirm(current.toCharArray(), next.toCharArray(), confirm.toCharArray())
+                    val currentChars = current.toCharArray()
+                    val nextChars = next.toCharArray()
+                    val confirmChars = confirm.toCharArray()
+                    current = ""
+                    next = ""
+                    confirm = ""
+                    onConfirm(currentChars, nextChars, confirmChars)
                 },
             ) {
                 Text(stringResource(R.string.action_confirm))
@@ -546,15 +565,25 @@ private fun EraseDialog(
     confirmText: String,
     onConfirmTextChange: (String) -> Unit,
     onDismiss: () -> Unit,
-    onConfirm: () -> Unit,
+    requirePin: Boolean,
+    onConfirm: (CharArray?) -> Unit,
     busy: Boolean,
 ) {
+    var pin by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.settings_erase_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.settings_erase_body))
+                Text(
+                    stringResource(
+                        if (requirePin) {
+                            R.string.settings_erase_body_with_pin
+                        } else {
+                            R.string.settings_erase_body
+                        },
+                    ),
+                )
                 OutlinedTextField(
                     value = confirmText,
                     onValueChange = onConfirmTextChange,
@@ -562,12 +591,29 @@ private fun EraseDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
+                if (requirePin) {
+                    OutlinedTextField(
+                        value = pin,
+                        onValueChange = {
+                            pin = it.filter { char -> char in '0'..'9' }.take(6)
+                        },
+                        label = { Text(stringResource(R.string.settings_erase_pin_hint)) },
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
             }
         },
         confirmButton = {
             TextButton(
-                onClick = onConfirm,
-                enabled = confirmText == "DELETE" && !busy,
+                onClick = {
+                    val pinChars = pin.takeIf { requirePin }?.toCharArray()
+                    pin = ""
+                    onConfirm(pinChars)
+                },
+                enabled = confirmText == "DELETE" && (!requirePin || pin.length == 6) && !busy,
             ) {
                 Text(
                     text = stringResource(R.string.action_delete),

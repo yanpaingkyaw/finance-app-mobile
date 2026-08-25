@@ -137,7 +137,9 @@
     <string name="settings_import_done">Imported %1$d categories, %2$d transactions</string>
     <string name="settings_erase_title">Erase all data?</string>
     <string name="settings_erase_body">Type DELETE to confirm. Default categories will be re-seeded.</string>
+    <string name="settings_erase_body_with_pin">Type DELETE and enter your app-lock PIN to confirm. Default categories will be re-seeded.</string>
     <string name="settings_erase_hint">Type DELETE</string>
+    <string name="settings_erase_pin_hint">App-lock PIN</string>
     <string name="settings_erase_done">All data erased</string>
     <string name="settings_version">Version %1$s</string>
     <string name="settings_schema">Database schema v%1$d</string>

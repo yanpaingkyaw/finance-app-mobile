@@ -4,14 +4,20 @@ import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -33,14 +39,16 @@ class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Stay screenshot-protected and fail closed until the persisted lock setting is known.
+        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         enableEdgeToEdge()
         setContent {
             val themeMode by settingsRepository.themeMode.collectAsStateWithLifecycle(
                 initialValue = ThemeMode.SYSTEM,
             )
-            val lockEnabled by settingsRepository.lockEnabled.collectAsStateWithLifecycle(
-                initialValue = false,
-            )
+            val lockEnabled by produceState<Boolean?>(initialValue = null, settingsRepository) {
+                settingsRepository.lockEnabled.collect { value = it }
+            }
             val darkTheme = when (themeMode) {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
                 ThemeMode.LIGHT -> false
@@ -48,7 +56,7 @@ class MainActivity : FragmentActivity() {
             }
 
             DisposableEffect(lockEnabled) {
-                if (lockEnabled) {
+                if (lockEnabled != false) {
                     window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
                 } else {
                     window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
@@ -61,7 +69,15 @@ class MainActivity : FragmentActivity() {
                 dynamicColor = true,
                 themeMode = themeMode,
             ) {
-                LockGatedContent(lockEnabled = lockEnabled)
+                if (lockEnabled == null) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(MaterialTheme.colorScheme.background),
+                    )
+                } else {
+                    LockGatedContent(lockEnabled = lockEnabled == true)
+                }
             }
         }
     }
